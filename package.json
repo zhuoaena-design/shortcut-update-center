@@ -1,0 +1,1 @@
+{"engines":{"node":">=18"},"name":"shortcut-update-center","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
