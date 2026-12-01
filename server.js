@@ -76,12 +76,14 @@ async function initData() {
       const raw = await redisCmd(['GET', REDIS_KEY]);
       if (raw) { const p = JSON.parse(raw); if (p && Array.isArray(p.shortcuts)) data = p; }
       normalize(); redisReady = true;
+      if (process.env.ADMIN_RESET === '1' && data.adminPassHash) { data.adminPassHash = null; await saveData(); console.log('[data] ADMIN_RESET: admin password cleared'); }
       console.log('[data] redis loaded, shortcuts=' + data.shortcuts.length);
       return;
     } catch (e) { console.log('[data] redis load FAIL, fallback file:', e.message); }
   }
   try { const p = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); if (p && Array.isArray(p.shortcuts)) data = p; } catch {}
   normalize();
+  if (process.env.ADMIN_RESET === '1' && data.adminPassHash) { data.adminPassHash = null; await saveData(); console.log('[data] ADMIN_RESET: admin password cleared'); }
   console.log('[data] file loaded, shortcuts=' + data.shortcuts.length);
 }
 function saveData() {
