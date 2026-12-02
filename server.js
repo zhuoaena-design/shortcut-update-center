@@ -59,10 +59,14 @@ function normalize() {
     changelog: String(s.changelog || '').slice(0, 2000),
     icloudUrl: String(s.icloudUrl || '').slice(0, 800),
     accessCode: String(s.accessCode || '').slice(0, 64),
+    lockMode: ['code', 'order', 'auto'].includes(s.lockMode) ? s.lockMode : (s.accessCode ? 'code' : 'open'),
+    autoCode: (s.autoCode && typeof s.autoCode === 'object') ? { code: String(s.autoCode.code || '').slice(0, 12), prev: String(s.autoCode.prev || '').slice(0, 12), rotatedAt: Number(s.autoCode.rotatedAt) || 0 } : { code: '', prev: '', rotatedAt: 0 },
     visible: s.visible !== false,
     isNew: !!s.isNew,
     note: String(s.note || '').slice(0, 200)
   }));
+  if (!Array.isArray(data.requests)) data.requests = [];
+  data.requests = data.requests.filter(r => r && r.slug && r.orderNo).slice(0, 500).map(r => ({ id: String(r.id || ''), slug: String(r.slug).slice(0, 40), orderNo: String(r.orderNo).slice(0, 40), status: ['pending', 'approved', 'rejected'].includes(r.status) ? r.status : 'pending', createdAt: String(r.createdAt || ''), decidedAt: String(r.decidedAt || '') }));
 }
 async function redisCmd(cmd) {
   const r = await fetch(REDIS_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + REDIS_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
@@ -97,12 +101,44 @@ function readBody(req) { return new Promise(r => { let b = ''; req.on('data', c 
 function json(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); }
 const sessions = new Set();
 function isAdmin(req) { const t = (req.headers.cookie || '').match(/suc_admin=([a-f0-9]+)/); return t && sessions.has(t[1]); }
-const publicItem = s => ({ id: s.id, name: s.name, icon: s.icon, iconImg: s.iconImg || '', color: s.color, version: s.version, versionLabel: s.versionLabel, updatedAt: s.updatedAt, changelog: s.changelog, icloudUrl: s.accessCode ? '' : s.icloudUrl, locked: !!s.accessCode, isNew: s.isNew, note: s.note });
+const isLockedMode = s => s.lockMode === 'code' || s.lockMode === 'order' || s.lockMode === 'auto';
+const publicItem = s => ({ id: s.id, name: s.name, icon: s.icon, iconImg: s.iconImg || '', color: s.color, version: s.version, versionLabel: s.versionLabel, updatedAt: s.updatedAt, changelog: s.changelog, icloudUrl: isLockedMode(s) ? '' : s.icloudUrl, locked: isLockedMode(s), lockMode: s.lockMode || 'open', isNew: s.isNew, note: s.note });
 const unlockToken = s => sha(s.id + ':' + s.accessCode + ':' + (data.unlockSecret || ''));
+const autoToken = s => sha(s.id + ':auto:' + (data.unlockSecret || ''));
+// ===== 自动口令（lockMode='auto'）：服务器生成 6 位数字码，每 30 分钟懒轮换一次，旧码降为 prev 多保留一代。
+// 当前码会发布到共享 Redis 的 uc:update-code:<id>，供 mediasaver 的 /api/check 读出来塞进指令更新弹窗给买家。
+const AUTO_ROTATE_MS = 30 * 60 * 1000;
+const genAutoCode = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+async function publishAutoCode(s) {
+  if (!USE_REDIS || !s || s.lockMode !== 'auto' || !s.autoCode || !s.autoCode.code) return;
+  try { await redisCmd(['SET', 'uc:update-code:' + s.id, JSON.stringify({ code: s.autoCode.code, prev: s.autoCode.prev || '', rotatedAt: s.autoCode.rotatedAt || 0 })]); }
+  catch (e) { console.log('[auto] publish FAIL', s.id, e.message); }
+}
+function ensureAutoCode(s) {
+  if (!s || s.lockMode !== 'auto') return null;
+  if (!s.autoCode || typeof s.autoCode !== 'object') s.autoCode = { code: '', prev: '', rotatedAt: 0 };
+  const now = Date.now();
+  let changed = false;
+  if (!s.autoCode.code) { s.autoCode.code = genAutoCode(); s.autoCode.rotatedAt = now; changed = true; }
+  else if (now - (s.autoCode.rotatedAt || 0) >= AUTO_ROTATE_MS) { s.autoCode.prev = s.autoCode.code; s.autoCode.code = genAutoCode(); s.autoCode.rotatedAt = now; changed = true; }
+  if (changed) { saveData(); publishAutoCode(s); }
+  return s.autoCode;
+}
+function ensureAllAutoCodes() {
+  data.shortcuts.map(x => x.id).forEach(id => { const s = data.shortcuts.find(x => x.id === id); if (s && s.lockMode === 'auto') { ensureAutoCode(s); publishAutoCode(s); } });
+}
+function autoCodeOk(s, codeIn) {
+  const ac = ensureAutoCode(s);
+  if (!ac || !ac.code) return false;
+  const c = String(codeIn || '').trim();
+  return !!c && (c === ac.code || (!!ac.prev && c === ac.prev));
+}
+const orderToken = r => sha(r.slug + ':' + r.orderNo + ':' + (data.unlockSecret || ''));
 function unlockedIds(req) {
   const ck = req.headers.cookie || '';
   const set = new Set();
-  data.shortcuts.forEach(s => { if (s.accessCode && ck.includes('suc_ul_' + s.id + '=' + unlockToken(s))) set.add(s.id); });
+  data.shortcuts.forEach(s => { if (s.accessCode && ck.includes('suc_ul_' + s.id + '=' + unlockToken(s))) set.add(s.id); if (s.lockMode === 'auto' && ck.includes('suc_ul_' + s.id + '=' + autoToken(s))) set.add(s.id); });
+  (data.requests || []).forEach(r => { if (r.status === 'approved' && ck.includes('suc_ord_' + r.slug + '=' + orderToken(r))) set.add(r.slug); });
   return set;
 }
 
@@ -126,12 +162,16 @@ function buyerPage(opts = {}) {
     const feats = String(s.changelog || '').split(/[\n；;]+/).map(x => x.trim()).filter(Boolean);
     const chips = feats.slice(0, 3).map(f => `<span class="chip"><span class="chipdot" style="background:${esc(s.color)}"></span>${esc(f)}${s.isNew ? '<span class="new">NEW</span>' : ''}</span>`).join('');
     const checks = feats.map(f => `<div class="check"><span class="ck" style="background:${esc(s.color)}">✓</span><span>${esc(f)}</span></div>`).join('');
-    const isLocked = !!s.accessCode && !(opts.unlocked && opts.unlocked.has(s.id));
+    const isLocked = isLockedMode(s) && !(opts.unlocked && opts.unlocked.has(s.id));
     const btn = !s.icloudUrl
       ? `<span class="btn disabled">更新链接待添加</span>`
-      : isLocked
-        ? `<span id="btnwrap-${esc(s.id)}"><button class="btn lockbtn" onclick="openUnlock('${esc(s.id)}','${esc(s.name)}')">🔒 输入口令解锁更新</button><div class="micro center">这是付费指令，输入卖家发你的「更新口令」才能更新 · 只解锁这一个</div></span>`
-        : `<a class="btn" href="${esc(s.icloudUrl)}">立即更新快捷指令</a><div class="micro center">适用于 iPhone / iPad · 请在 Safari 中打开</div>`;
+      : isLocked && s.lockMode === 'order'
+        ? `<span id="btnwrap-${esc(s.id)}"><button class="btn lockbtn" onclick="openOrder('${esc(s.id)}','${esc(s.name)}')">🧾 输入订单号更新</button><div class="micro center">这是付费指令：填你在小红书下单的订单号，卖家核对通过后就能更新 · 只解锁这一个</div></span>`
+        : isLocked && s.lockMode === 'auto'
+          ? `<span id="btnwrap-${esc(s.id)}"><button class="btn lockbtn" onclick="openUnlock('${esc(s.id)}','${esc(s.name)}')">🔒 输入口令解锁更新</button><div class="micro center">这是付费指令，在快捷指令的更新弹窗里查看「更新口令」，输入即可解锁 · 只解锁这一个</div></span>`
+          : isLocked
+          ? `<span id="btnwrap-${esc(s.id)}"><button class="btn lockbtn" onclick="openUnlock('${esc(s.id)}','${esc(s.name)}')">🔒 输入口令解锁更新</button><div class="micro center">这是付费指令，输入卖家发你的「更新口令」才能更新 · 只解锁这一个</div></span>`
+          : `<a class="btn" href="${esc(s.icloudUrl)}">立即更新快捷指令</a><div class="micro center">适用于 iPhone / iPad · 请在 Safari 中打开</div>`;
     return `<section class="card item">
       <div class="head"><div class="icon" style="background:linear-gradient(135deg,${esc(s.color)},${esc(s.color)}bb)">${s.iconImg ? `<img src="${s.iconImg}" alt="">` : esc(s.icon)}</div>
       <div class="ttl"><h2>${esc(s.name)}</h2>
@@ -153,11 +193,9 @@ function buyerPage(opts = {}) {
     <div class="dialog"><div class="dtitle">您已经有名为“${dialogName}”的快捷指令。</div><div class="dtitle">您要替换快捷指令吗？</div>
     <div class="dbtns"><span class="dbtn replace">替换</span><span class="dbtn">保留两者</span><span class="dbtn">取消</span></div></div>
     <div class="red center" style="font-size:13px;font-weight:700;margin-top:8px">↑ 请点击「替换」</div></section>`;
-  const oneLocked = one && one.accessCode && !(opts.unlocked && opts.unlocked.has(one.id));
+  const oneLocked = one && isLockedMode(one) && !(opts.unlocked && opts.unlocked.has(one.id));
   const problemHtml = one && one.icloudUrl && !oneLocked ? `<section class="card"><div class="sect">🛟 遇到问题</div>
-    <div class="check"><span class="ck" style="background:#ffb020">!</span><span><b>点击更新没反应？</b><br><span class="body">复制下方链接，粘贴到 Safari 浏览器中打开</span></span></div>
-    <div class="linkbox"><span class="linktxt" id="ilink">${esc(one.icloudUrl)}</span><button class="copybtn" onclick="copyText(document.getElementById('ilink').textContent.trim(),'链接已复制，去 Safari 粘贴打开')">复制</button></div>
-    <div class="check" style="margin-top:12px"><span class="ck" style="background:#b45cff">?</span><span><b>提示「无法打开，未受信任」？</b><br><span class="body">首次使用快捷指令需要简单设置，跟着新手教程走一遍即可。</span></span></div></section>` : '';
+    <div class="check"><span class="ck" style="background:#b45cff">?</span><span><b>提示「无法打开，未受信任」？</b><br><span class="body">首次使用快捷指令需要简单设置，跟着新手教程走一遍即可。</span></span></div></section>` : '';
   const mainTitle = one ? `「${esc(one.name)}」<span class="grad">更新啦</span>` : `${esc(site.title).replace(/更新中心/, '')}<span class="grad">更新中心</span>`;
   return `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(site.title)}</title><style>
@@ -240,6 +278,12 @@ ${faqHtml ? `<div class="sect" style="margin:20px 2px 12px">💬 重要说明 / 
 <div class="unlockerr" id="unlockerr"></div>
 <div class="rowbtns"><button class="mini alt" onclick="document.getElementById('unlockmask').classList.remove('show')">取消</button><button class="mini" onclick="doUnlock()">解锁</button></div>
 <div class="micro">没收到口令？点「联系卖家」找卖家要。解锁一次后，这台设备下次自动解锁这个指令。</div></div></div>
+<div class="wxmask" id="ordermask"><div class="wxbox"><div style="font-size:19px;font-weight:900">🧾 订单号核对更新</div>
+<div class="micro" style="margin-top:6px">填你在小红书购买「<span id="ordername"></span>」时的订单号<br>（小红书 App → 我的订单 里能找到）</div>
+<input class="unlockinput" id="orderno" placeholder="输入订单号" autocomplete="off">
+<div class="unlockerr" id="ordermsg" style="color:#7a7488"></div>
+<div class="rowbtns"><button class="mini alt" onclick="document.getElementById('ordermask').classList.remove('show')">取消</button><button class="mini" onclick="doOrder()">提交核对</button></div>
+<div class="micro">第一次提交后要等卖家在后台核对通过；通过后回来再输一次同一个订单号，就能直接更新。这台设备通过后会记住，下次不用再输。</div></div></div>
 <div class="tip">${esc(site.footerTip)}</div>
 </div><script>
 function filt(){var q=document.getElementById('q').value.trim().toLowerCase();document.querySelectorAll('.item').forEach(function(c){c.style.display=!q||c.textContent.toLowerCase().includes(q)?'':'none'})}
@@ -253,6 +297,15 @@ async function doUnlock(){var code=document.getElementById('unlockcode').value.t
 try{const r=await fetch('/api/unlock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:unlockSlug,code:code})});const d=await r.json();
 if(d.ok&&d.icloudUrl){document.getElementById('unlockmask').classList.remove('show');var w=document.getElementById('btnwrap-'+unlockSlug);if(w){w.innerHTML='<a class="btn" href="'+d.icloudUrl+'">立即更新快捷指令</a><div class="micro center">已解锁 ✅ 适用于 iPhone / iPad · 请在 Safari 中打开</div>'}else{location.reload()}}
 else err.textContent=d.error||'口令不对，再检查一下'}catch(e){err.textContent='网络不太好，再试一次'}}
+var orderSlug='';
+function openOrder(slug,name){orderSlug=slug;document.getElementById('ordername').textContent=name;var m=document.getElementById('ordermsg');m.textContent='';document.getElementById('orderno').value='';document.getElementById('ordermask').classList.add('show');setTimeout(function(){document.getElementById('orderno').focus()},80)}
+async function doOrder(){var no=document.getElementById('orderno').value.trim();var m=document.getElementById('ordermsg');if(!no){m.textContent='先输入订单号';return}
+m.textContent='提交中…';
+try{const r=await fetch('/api/order-access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:orderSlug,orderNo:no})});const d=await r.json();
+if(d.status==='approved'&&d.icloudUrl){document.getElementById('ordermask').classList.remove('show');var w=document.getElementById('btnwrap-'+orderSlug);if(w){w.innerHTML='<a class="btn" href="'+d.icloudUrl+'">立即更新快捷指令</a><div class="micro center">订单已核对 ✅ 适用于 iPhone / iPad · 请在 Safari 中打开</div>'}else{location.reload()}}
+else if(d.status==='pending'||d.status==='submitted'){m.innerHTML='✅ 已提交！卖家核对通过后，你再回来输一次这个订单号就能更新。<br>着急的话可以点「联系卖家」催一下。'}
+else if(d.status==='rejected'){m.textContent='这个订单号没通过核对 😢 检查一下有没有输错，或点「联系卖家」问卖家'}
+else m.textContent=d.error||'提交失败，再试一次'}catch(e){m.textContent='网络不太好，再试一次'}}
 </script></body></html>`;
 }
 
@@ -273,6 +326,7 @@ const ADMIN_HTML = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><
 <p class="tip">买家页地址就是本站首页 <b>/</b>，把这个链接放进每个指令的更新提示里、或发给买家即可。导出备份很重要：定期点下面导出，丢了可导入恢复。</p>
 <p><button class="ghost" onclick="exp()">导出数据 JSON 备份</button> <label style="display:inline-block;border:1px solid #ccc;padding:8px;border-radius:8px;cursor:pointer">导入备份<input type="file" style="display:none" onchange="impF(this)"></label></p>
 </div>
+<div class="card"><h3>📥 更新申请 · 订单号核对（待核对 <span id="reqCnt">0</span> 条）</h3><div id="reqList"></div><p class="tip">买家在更新页提交订单号后会出现在这里。你去小红书后台核对这个订单确实买了对应指令，点「通过」；买家再输一次订单号就能更新。通过后买家那台设备会记住，也可以在这里「撤销」。</p></div>
 <div class="card"><h3>指令列表（共 <span id="cnt"></span> 个）</h3><div id="list"></div>
 <p><button onclick="addOne()">＋ 新增一个指令</button></p>
 <p class="tip">发新版流程：① 在快捷指令 App 导出新版 iCloud 链接 ② 在对应指令这里把版本号改大（如 2→3）、更新说明写清、iCloud 链接换成新链接、勾上「标记 NEW」、日期改今天 ③ 保存。买家打开更新页就能点按钮更替；已接入检查接口的指令还会自动弹窗提醒。<br>每个指令的检查接口：<code>/api/check?slug=指令ID&ver=买家当前版本号</code>，返回 hasUpdate / latestVer / updateUrl / updateNote。</p></div>
@@ -281,21 +335,31 @@ const ADMIN_HTML = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><
 async function api(u,o={}){const r=await fetch(u,{headers:{'Content-Type':'application/json'},...o});return r.json()}
 let S=[];
 async function login(){const d=await api('/api/admin/login',{method:'POST',body:JSON.stringify({password:pw.value})});if(d.ok){loginBox.style.display='none';main.style.display='block';load()}else alert(d.error||'口令错误')}
-async function load(){const d=await api('/api/admin/data');if(!d.ok)return;S=d.shortcuts;sTitle.value=d.site.title||'';sSub.value=d.site.subtitle||'';sShop.value=d.site.shopUrl||'';sContact.value=d.site.contactUrl||'';sWechat.value=d.site.wechat||'';sTut.value=d.site.tutorialUrl||'';sFaq.value=d.site.faq||'';sTip.value=d.site.footerTip||'';render()}
+async function load(){const d=await api('/api/admin/data');if(!d.ok)return;S=d.shortcuts;sTitle.value=d.site.title||'';sSub.value=d.site.subtitle||'';sShop.value=d.site.shopUrl||'';sContact.value=d.site.contactUrl||'';sWechat.value=d.site.wechat||'';sTut.value=d.site.tutorialUrl||'';sFaq.value=d.site.faq||'';sTip.value=d.site.footerTip||'';render();loadReq()}
+var RQ=[];
+function reqName(slug){var s=S.find(function(x){return x.id===slug});return s?s.name:slug}
+async function loadReq(){const d=await api('/api/admin/requests');if(!d.ok)return;RQ=d.requests||[];var pend=RQ.filter(function(r){return r.status==='pending'}).length;reqCnt.textContent=pend;
+reqList.innerHTML=RQ.length?RQ.map(function(r,ix){var pill=r.status==='approved'?'<b style="color:#0a9d58">已通过</b>':r.status==='rejected'?'<b style="color:#e5484d">已拒绝</b>':'<b style="color:#e8890c">待核对</b>';
+var btns=r.status==='pending'?'<button onclick="decide('+ix+',1)">✅ 通过</button> <button class="ghost" onclick="decide('+ix+',2)">拒绝</button>':(r.status==='approved'?'<button class="ghost" onclick="decide('+ix+',2)">撤销通过</button>':'<button class="ghost" onclick="decide('+ix+',3)">恢复待核对</button>');
+return '<div style="border:1px solid #eee;border-radius:10px;padding:10px;margin:8px 0"><b>'+reqName(r.slug)+'</b> · 订单号 <code style="font-size:14px">'+r.orderNo+'</code> · '+pill+'<br><span class="tip">提交：'+String(r.createdAt||'').replace('T',' ').slice(0,16)+(r.decidedAt?' · 处理：'+String(r.decidedAt).replace('T',' ').slice(0,16):'')+'</span><div style="margin-top:6px">'+btns+'</div></div>'}).join(''):'<p class="tip">还没有买家提交订单号。</p>'}
+async function decide(ix,code){const r=RQ[ix];if(!r)return;const st=['','approved','rejected','pending'][code]||'pending';const d=await api('/api/admin/requests/decision',{method:'POST',body:JSON.stringify({id:r.id,decision:st})});if(d.ok)loadReq();else alert(d.error||'操作失败')}
 function render(){cnt.textContent=S.length;list.innerHTML=S.map((s,i)=>'<div style="border:1px solid #eee;border-radius:12px;padding:14px;margin-bottom:12px">'
 +'<div class="row"><div><label>指令名称</label><input style="width:100%" value="'+ea(s.name)+'" onchange="S['+i+'].name=this.value"></div><div style="flex:0 0 90px;min-width:90px"><label>图标 emoji</label><input style="width:100%" value="'+ea(s.icon)+'" onchange="S['+i+'].icon=this.value"></div><div style="flex:0 0 110px;min-width:110px"><label>主题色</label><input type="color" style="width:100%;height:38px" value="'+ea(s.color)+'" onchange="S['+i+'].color=this.value"></div></div>'
 +'<div style="display:flex;gap:10px;align-items:center;margin-top:8px">'+(s.iconImg?'<img src="'+s.iconImg+'" style="width:44px;height:44px;border-radius:11px;object-fit:cover;border:1px solid #eee">':'<span class="tip">图标图片：未上传（现在用上面的 emoji）</span>')+'<label style="display:inline-block;border:1px solid #ccc;padding:7px 10px;border-radius:8px;cursor:pointer;margin:0">上传图标图片<input type="file" accept="image/*" style="display:none" onchange="upIcon('+i+',this)"></label>'+(s.iconImg?'<button class="ghost" onclick="clearIcon(\'+i+\')">清除图片，用 emoji</button>':'')+'<span class="tip">上传后自动压成小图；记得点下面「保存这个指令」才生效</span></div>'
 +'<div class="row"><div><label>指令 ID（slug，检查接口用，别随便改）</label><input style="width:100%" value="'+ea(s.id)+'" onchange="S['+i+'].id=this.value"></div><div><label>版本号（数字，越大越新）</label><input type="number" style="width:100%" value="'+s.version+'" onchange="S['+i+'].version=+this.value"></div><div><label>显示版本（如 v3）</label><input style="width:100%" value="'+ea(s.versionLabel)+'" onchange="S['+i+'].versionLabel=this.value"></div><div><label>更新日期</label><input style="width:100%" placeholder="2026-12-01" value="'+ea(s.updatedAt)+'" onchange="S['+i+'].updatedAt=this.value"></div></div>'
 +'<label>一句话简介</label><input style="width:100%" value="'+ea(s.note)+'" onchange="S['+i+'].note=this.value">'
 +'<label>新版 iCloud 链接（买家点按钮跳这里）</label><input style="width:100%" placeholder="https://www.icloud.com/shortcuts/…" value="'+ea(s.icloudUrl)+'" onchange="S['+i+'].icloudUrl=this.value">'
-+'<label>更新口令（分通道加密：买家输对这个口令才能解锁这个指令的更新按钮，只解锁这一个；卖出时把口令发给买家，泄露了就在这里换一个。留空 = 不加密）</label><input style="width:100%" placeholder="如 lu-kami-2026" value="'+ea(s.accessCode||'')+'" onchange="S['+i+'].accessCode=this.value">'
++'<label>更新方式（分通道加密，防止买一个装全部）</label><select onchange="S['+i+'].lockMode=this.value;syncLockUI('+i+')"><option value="open"'+(s.lockMode==='open'?' selected':'')+'>不加密 · 任何人可更新</option><option value="order"'+(s.lockMode==='order'?' selected':'')+'>订单号核对 · 买家提交小红书订单号，你在后台通过（推荐）</option><option value="code"'+(s.lockMode==='code'?' selected':'')+'>共享口令 · 买家输下面的口令解锁</option><option value="auto"'+(s.lockMode==='auto'?' selected':'')+'>自动口令 · 每 30 分钟自动轮换（口令在指令更新弹窗里给买家）</option></select>'
++'<div id="autoInfo'+i+'" class="tip" style="'+(s.lockMode==='auto'?'':'display:none;')+'background:#f4f1fd;border-radius:10px;padding:10px;margin-top:8px">🔄 自动口令（系统生成，你不用管）：当前口令 <b style="font-size:17px;color:#5b21b6">'+ea((s.autoCode&&s.autoCode.code)||'保存后自动生成')+'</b>'+(s.autoCode&&s.autoCode.rotatedAt?' · 下次轮换：'+new Date(s.autoCode.rotatedAt+1800000).toLocaleString():'')+'<br>每 30 分钟自动换新码，上一个码多保留一代，买家刚看到旧码也不会卡住。当前口令会同步到 LU 指令的更新弹窗里，买家输它解锁这一个。</div>'
++'<label>更新口令（仅「共享口令」方式用：卖出时把口令发给买家，泄露了就在这里换一个）</label><input id="ac'+i+'" style="width:100%" placeholder="如 lu-kami-2026" value="'+ea(s.accessCode||'')+'"'+(s.lockMode==='auto'?' disabled':'')+' onchange="S['+i+'].accessCode=this.value">'
 +'<label>更新说明（可多行）</label><textarea rows="3" onchange="S['+i+'].changelog=this.value">'+ea(s.changelog)+'</textarea>'
 +'<p><label style="display:inline"><input type="checkbox" '+(s.visible?'checked':'')+' onchange="S['+i+'].visible=this.checked"> 在买家页显示</label> &nbsp; <label style="display:inline"><input type="checkbox" '+(s.isNew?'checked':'')+' onchange="S['+i+'].isNew=this.checked"> 标记 NEW 有更新</label></p>'
 +'<p><button onclick="saveOne('+i+')">保存这个指令</button> <button class="ghost" onclick="move('+i+',-1)">↑ 上移</button> <button class="ghost" onclick="move('+i+',1)">↓ 下移</button> <button class="danger" onclick="delOne('+i+')">删除</button> <span class="tip" id="tip'+i+'"></span></p></div>').join('')}
+function syncLockUI(i){var m=S[i].lockMode;var ac=document.getElementById('ac'+i);if(ac)ac.disabled=(m==='auto');var ai=document.getElementById('autoInfo'+i);if(ai)ai.style.display=(m==='auto')?'':'none'}
 function ea(v){return String(v??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
 async function saveOne(i){const d=await api('/api/admin/shortcuts',{method:'POST',body:JSON.stringify({shortcut:S[i]})});document.getElementById('tip'+i).textContent=d.ok?'已保存 ✅ 买家页即时生效':'保存失败：'+(d.error||'');if(d.ok)load()}
 async function saveSite(){const d=await api('/api/admin/site',{method:'POST',body:JSON.stringify({site:{title:sTitle.value,subtitle:sSub.value,shopUrl:sShop.value.trim(),contactUrl:sContact.value.trim(),wechat:sWechat.value.trim(),tutorialUrl:sTut.value.trim(),faq:sFaq.value,footerTip:sTip.value}})});siteTip.textContent=d.ok?'已保存 ✅':(d.error||'失败')}
-async function addOne(){S.push({id:'shortcut-'+Date.now(),name:'新指令',icon:'📲',iconImg:'',color:'#ff5a7a',version:1,versionLabel:'v1',updatedAt:'',changelog:'',icloudUrl:'',accessCode:'',visible:true,isNew:true,note:''});render();window.scrollTo(0,document.body.scrollHeight)}
+async function addOne(){S.push({id:'shortcut-'+Date.now(),name:'新指令',icon:'📲',iconImg:'',color:'#ff5a7a',version:1,versionLabel:'v1',updatedAt:'',changelog:'',icloudUrl:'',accessCode:'',lockMode:'order',visible:true,isNew:true,note:''});render();window.scrollTo(0,document.body.scrollHeight)}
 function clearIcon(i){S[i].iconImg='';render()}
 function upIcon(i,inp){const f=inp.files&&inp.files[0];if(!f)return;const img=new Image();img.onload=function(){const c=document.createElement('canvas');const sz=192;c.width=sz;c.height=sz;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,sz,sz);const sc=Math.max(sz/img.width,sz/img.height);const w=img.width*sc,h=img.height*sc;x.drawImage(img,(sz-w)/2,(sz-h)/2,w,h);URL.revokeObjectURL(img.src);S[i].iconImg=c.toDataURL('image/jpeg',0.85);render()};img.src=URL.createObjectURL(f)}
 async function delOne(i){if(!confirm('删除「'+S[i].name+'」？'))return;await api('/api/admin/delete',{method:'POST',body:JSON.stringify({id:S[i].id})});load()}
@@ -312,9 +376,27 @@ const server = http.createServer(async (req, res) => {
       const b = await readBody(req);
       const s = data.shortcuts.find(x => x.id === String(b.slug || ''));
       if (!s) return json(res, 404, { ok: false, error: '指令不存在' });
+      if (s.lockMode === 'auto') {
+        ensureAutoCode(s);
+        if (!autoCodeOk(s, b.code)) return json(res, 401, { ok: false, error: '口令不对或已换新，回到快捷指令的更新弹窗里看当前口令' });
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': `suc_ul_${s.id}=${autoToken(s)}; Path=/; HttpOnly; Max-Age=2592000` });
+        return res.end(JSON.stringify({ ok: true, icloudUrl: s.icloudUrl }));
+      }
       if (s.accessCode && sha(String(b.code || '')) !== sha(s.accessCode)) return json(res, 401, { ok: false, error: '口令不对，再检查一下卖家发你的口令' });
       if (s.accessCode) { res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': `suc_ul_${s.id}=${unlockToken(s)}; Path=/; HttpOnly; Max-Age=2592000` }); return res.end(JSON.stringify({ ok: true, icloudUrl: s.icloudUrl })); }
       return json(res, 200, { ok: true, icloudUrl: s.icloudUrl });
+    }
+    if (req.method === 'POST' && u.pathname === '/api/order-access') {
+      const b = await readBody(req);
+      const s = data.shortcuts.find(x => x.id === String(b.slug || ''));
+      if (!s) return json(res, 404, { ok: false, error: '指令不存在' });
+      if (s.lockMode !== 'order') return json(res, 400, { ok: false, error: '这个指令不是订单号核对方式' });
+      const orderNo = String(b.orderNo || '').trim().slice(0, 40);
+      if (orderNo.length < 6) return json(res, 400, { ok: false, error: '订单号太短，检查一下小红书订单' });
+      let r = data.requests.find(x => x.slug === s.id && x.orderNo === orderNo);
+      if (!r) { r = { id: 'r' + Date.now().toString(36) + crypto.randomBytes(2).toString('hex'), slug: s.id, orderNo, status: 'pending', createdAt: new Date().toISOString(), decidedAt: '' }; data.requests.unshift(r); await saveData(); return json(res, 200, { ok: true, status: 'submitted' }); }
+      if (r.status === 'approved') { res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': `suc_ord_${s.id}=${orderToken(r)}; Path=/; HttpOnly; Max-Age=2592000` }); return res.end(JSON.stringify({ ok: true, status: 'approved', icloudUrl: s.icloudUrl })); }
+      return json(res, 200, { ok: true, status: r.status });
     }
     if (req.method === 'GET' && u.pathname === '/updates') { res.writeHead(302, { Location: '/' }); return res.end(); }
     if (req.method === 'GET' && u.pathname === '/health') return json(res, 200, { ok: true, service: 'shortcut-update-center', store: USE_REDIS && redisReady ? 'redis' : 'file', count: data.shortcuts.length });
@@ -327,8 +409,13 @@ const server = http.createServer(async (req, res) => {
       const ver = parseInt(u.searchParams.get('ver') ?? b.ver ?? b.version) || 0;
       const s = data.shortcuts.find(x => x.id === slug);
       if (!s) return json(res, 404, { ok: false, error: '指令不存在', slug });
-      const codeOk = !s.accessCode || String(u.searchParams.get('code') || b.code || '') === s.accessCode;
-      return json(res, 200, { ok: true, slug: s.id, name: s.name, currentVer: ver, latestVer: s.version, versionLabel: s.versionLabel, hasUpdate: s.version > ver, updateNote: s.changelog, updateUrl: codeOk ? s.icloudUrl : '', locked: !!s.accessCode && !codeOk, updatesPage: '/update/' + s.id, updatedAt: s.updatedAt });
+      const codeIn = String(u.searchParams.get('code') || b.code || '');
+      if (s.lockMode === 'auto') ensureAutoCode(s);
+      const codeOk = s.lockMode === 'order' ? data.requests.some(x => x.slug === s.id && x.orderNo === codeIn && x.status === 'approved')
+        : s.lockMode === 'code' ? codeIn === s.accessCode
+        : s.lockMode === 'auto' ? autoCodeOk(s, codeIn)
+        : true;
+      return json(res, 200, { ok: true, slug: s.id, name: s.name, currentVer: ver, latestVer: s.version, versionLabel: s.versionLabel, hasUpdate: s.version > ver, updateNote: s.changelog, updateUrl: codeOk ? s.icloudUrl : '', locked: isLockedMode(s) && !codeOk, updatesPage: '/update/' + s.id, updatedAt: s.updatedAt });
     }
     if (req.method === 'GET' && u.pathname.startsWith('/update/')) {
       const slug = decodeURIComponent(u.pathname.slice('/update/'.length));
@@ -348,9 +435,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (u.pathname.startsWith('/api/admin/')) {
       if (!isAdmin(req)) return json(res, 401, { ok: false, error: '未登录' });
-      if (req.method === 'GET' && u.pathname === '/api/admin/data') return json(res, 200, { ok: true, site: data.site, shortcuts: data.shortcuts });
+      if (req.method === 'GET' && u.pathname === '/api/admin/data') { ensureAllAutoCodes(); return json(res, 200, { ok: true, site: data.site, shortcuts: data.shortcuts }); }
+      if (req.method === 'GET' && u.pathname === '/api/admin/requests') return json(res, 200, { ok: true, requests: data.requests });
       if (req.method === 'GET' && u.pathname === '/api/admin/export') return json(res, 200, data);
       const b = await readBody(req);
+if (u.pathname === '/api/admin/requests/decision') { const r = data.requests.find(x => x.id === b.id); if (!r) return json(res, 404, { ok: false, error: '申请不存在' }); if (!['approved', 'rejected', 'pending'].includes(b.decision)) return json(res, 400, { ok: false, error: 'decision 无效' }); r.status = b.decision; r.decidedAt = new Date().toISOString(); saveData(); return json(res, 200, { ok: true, requests: data.requests }); }
       if (u.pathname === '/api/admin/site') { data.site = { ...data.site, ...(b.site || {}) }; saveData(); return json(res, 200, { ok: true, site: data.site }); }
       if (u.pathname === '/api/admin/shortcuts') {
         const s = b.shortcut || {};
@@ -358,7 +447,10 @@ const server = http.createServer(async (req, res) => {
         const idx = data.shortcuts.findIndex(x => x.id === s.id);
         // 若改了ID导致找不到，按提交的当新增处理前先尝试用 oldId
         if (idx >= 0) data.shortcuts[idx] = s; else data.shortcuts.push(s);
-        saveData(); return json(res, 200, { ok: true });
+        saveData();
+        const saved = data.shortcuts.find(x => x.id === s.id);
+        if (saved && saved.lockMode === 'auto') { ensureAutoCode(saved); publishAutoCode(saved); }
+        return json(res, 200, { ok: true });
       }
       if (u.pathname === '/api/admin/delete') { data.shortcuts = data.shortcuts.filter(x => x.id !== b.id); saveData(); return json(res, 200, { ok: true }); }
       if (u.pathname === '/api/admin/reorder') { const ids = Array.isArray(b.ids) ? b.ids : []; data.shortcuts.sort((a, b2) => ids.indexOf(a.id) - ids.indexOf(b2.id)); saveData(); return json(res, 200, { ok: true }); }
@@ -367,4 +459,4 @@ const server = http.createServer(async (req, res) => {
     return json(res, 404, { ok: false, error: 'not found' });
   } catch (e) { return json(res, 500, { ok: false, error: String(e.message || e) }); }
 });
-initData().finally(() => server.listen(PORT, () => console.log('listening on ' + PORT + ', store=' + (USE_REDIS && redisReady ? 'redis' : 'file'))));
+initData().finally(() => { ensureAllAutoCodes(); server.listen(PORT, () => console.log('listening on ' + PORT + ', store=' + (USE_REDIS && redisReady ? 'redis' : 'file'))); });
