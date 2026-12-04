@@ -172,7 +172,7 @@ function buyerPage(opts = {}) {
           : isLocked
           ? `<span id="btnwrap-${esc(s.id)}"><button class="btn lockbtn" onclick="openUnlock('${esc(s.id)}','${esc(s.name)}')">🔒 输入口令解锁更新</button><div class="micro center">这是付费指令，输入卖家发你的「更新口令」才能更新 · 只解锁这一个</div></span>`
           : `<a class="btn" href="${esc(s.icloudUrl)}">立即更新快捷指令</a><div class="micro center">适用于 iPhone / iPad · 请在 Safari 中打开</div>`;
-    return `<section class="card item">
+    return `<section class="card item" style="--ac:${esc(s.color)}">
       <div class="head"><div class="icon" style="background:linear-gradient(135deg,${esc(s.color)},${esc(s.color)}bb)">${s.iconImg ? `<img src="${s.iconImg}" alt="">` : esc(s.icon)}</div>
       <div class="ttl"><h2>${esc(s.name)}</h2>
       <div><span class="badge" style="background:${esc(s.color)}">新版本 · ${esc(s.versionLabel)}${s.updatedAt ? ' · ' + esc(s.updatedAt) + ' 更新' : ''}</span></div>
@@ -199,56 +199,60 @@ function buyerPage(opts = {}) {
   const mainTitle = one ? `「${esc(one.name)}」<span class="grad">更新啦</span>` : `${esc(site.title).replace(/更新中心/, '')}<span class="grad">更新中心</span>`;
   return `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(site.title)}</title><style>
-*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;margin:0;color:#22202a;background:#fbf8ff;background-image:radial-gradient(420px 300px at 8% -4%,rgba(255,138,190,.38),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(167,139,250,.36),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(120,190,255,.30),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(255,196,86,.32),transparent 70%);background-attachment:fixed}
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;color:#23262b;background:#eef3fb;background-image:radial-gradient(420px 300px at 8% -4%,rgba(255,217,160,.55),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(191,227,255,.55),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(221,214,255,.50),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(255,211,220,.50),transparent 70%),linear-gradient(180deg,#e9f1fd 0%,#f2f4fb 45%,#f7f3ec 100%);background-attachment:fixed}
 .wrap{max-width:520px;margin:0 auto;padding:26px 16px 44px}
-.topbar{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 18px;font-weight:800}
-.topbar .brand{color:#7c5cff}.topbar a{color:#8a8496;text-decoration:none;font-size:13px;font-weight:400}
+.topbar{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:10px 18px;font-weight:800;box-shadow:0 8px 24px rgba(90,110,180,.10);margin-bottom:20px}
+.topbar .brand{color:#111214}.topbar a{color:#5f666e;text-decoration:none;font-size:13px;font-weight:600}
 h1.title{font-size:31px;line-height:1.3;margin:6px 0 10px;font-weight:900;letter-spacing:.5px;text-align:center}
-.grad{background:linear-gradient(90deg,#ff5a7a,#ff9f1c 48%,#b45cff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:#7a7488;font-size:14px;line-height:1.8;margin:0 auto 16px;text-align:center;max-width:420px}
-.center{text-align:center}.red{color:#ff3b5c}
-.pill{display:block;width:fit-content;margin:0 auto 18px;background:#fff;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;color:#5b21b6;text-decoration:none;box-shadow:0 4px 14px rgba(150,110,255,.16)}
-.herobadge{display:block;width:fit-content;margin:0 auto 12px;background:linear-gradient(90deg,#9070e7,#6145be);color:#fff;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:700;box-shadow:0 4px 12px rgba(110,80,220,.28)}
-.card{background:#fffdfd;border-radius:24px;padding:24px;margin-bottom:20px;box-shadow:0 8px 28px rgba(120,90,200,.10)}
-.sect{font-weight:900;font-size:16px;margin-bottom:12px}
+.grad{background:linear-gradient(90deg,#ff8a5c,#ff5a7a 48%,#8f7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#5f666e;font-size:14px;line-height:1.8;margin:0 auto 16px;text-align:center;max-width:420px}
+.center{text-align:center}.red{color:#e0245e}
+.pill{display:block;width:fit-content;margin:0 auto 18px;background:#fff;border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;color:#23262b;text-decoration:none;box-shadow:0 8px 20px rgba(90,110,180,.12)}
+.herobadge{display:block;width:fit-content;margin:0 auto 14px;background:#111214;color:#fff;border-radius:999px;padding:8px 18px;font-size:13px;font-weight:700;box-shadow:0 8px 20px rgba(17,18,20,.20)}
+.card{background:#fff;border:1px solid rgba(231,231,226,.9);border-radius:20px;padding:24px;margin-bottom:20px;box-shadow:0 10px 30px rgba(90,110,180,.10)}
+.card.item{position:relative;overflow:hidden}
+.card.item::before{content:'';position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--ac,#b8a9ff),rgba(255,255,255,0) 85%)}
+.sect{font-weight:800;font-size:16px;margin-bottom:12px}
 .head{display:flex;gap:14px;align-items:flex-start}.icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:29px;flex:0 0 auto;box-shadow:0 6px 14px rgba(0,0,0,.12);overflow:hidden}.icon img{width:100%;height:100%;object-fit:cover;display:block}
-.wxmask{position:fixed;inset:0;background:rgba(30,20,50,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}.wxmask.show{display:flex}
-.wxbox{background:#fff;border-radius:22px;padding:26px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 44px rgba(60,30,120,.3)}
-.wxid{border:2px dashed #b7a6f5;border-radius:13px;padding:12px;font-size:18px;font-weight:900;letter-spacing:.5px;background:#f7f4ff;color:#4c2f9e;margin:12px 0;word-break:break-all}
-.wxsteps{color:#7a7488;font-size:13.5px;line-height:1.9;text-align:left;margin:10px 0 4px}
-.btn.lockbtn{border:0;width:100%;cursor:pointer;font-family:inherit;background:linear-gradient(90deg,#6145be,#9070e7)}
-.unlockinput{width:100%;padding:13px;border:1.5px solid #e4dcf7;border-radius:12px;font-size:16px;margin:12px 0 4px;text-align:center;box-sizing:border-box}
-.unlockerr{color:#ff3b5c;font-size:13px;min-height:18px;margin-top:6px}
+.wxmask{position:fixed;inset:0;background:rgba(30,34,48,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}.wxmask.show{display:flex}
+.wxbox{background:#fff;border-radius:20px;padding:26px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 44px rgba(60,60,120,.28)}
+.wxid{border:2px dashed #c9b8ff;border-radius:14px;padding:12px;font-size:18px;font-weight:900;letter-spacing:.5px;background:linear-gradient(135deg,#f3efff,#eef6ff);color:#3b2f7a;margin:12px 0;word-break:break-all}
+.wxsteps{color:#5f666e;font-size:13.5px;line-height:1.9;text-align:left;margin:10px 0 4px}
+.btn.lockbtn{border:0;width:100%;cursor:pointer;font-family:inherit;background:linear-gradient(90deg,#ddd6ff,#bfe3ff);color:#23262b;box-shadow:0 10px 22px rgba(140,150,220,.28)}
+.unlockinput{width:100%;padding:14px;border:1.5px solid #dfe4ee;border-radius:14px;font-size:17px;margin:12px 0 4px;text-align:center;box-sizing:border-box;background:#fbfcfe;color:#23262b}
+.unlockinput:focus{outline:2px solid rgba(143,123,255,.35);border-color:#b8a9ff}
+.unlockerr{color:#b42318;font-size:13px;min-height:18px;margin-top:6px}
 .ttl{flex:1}.ttl h2{font-size:19px;margin:2px 0 8px;font-weight:900}
 .badge{display:inline-block;color:#fff;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px}
-.note1{color:#7a7488;font-size:13px;margin-top:7px;line-height:1.6}
-.btn{display:block;text-align:center;background:linear-gradient(90deg,#ff5a7a,#ff9f1c 52%,#b45cff);color:#fff;text-decoration:none;font-size:17px;font-weight:900;padding:16px;border-radius:999px;margin-top:18px;box-shadow:0 10px 22px rgba(255,110,120,.30);letter-spacing:1px}
-.btn.disabled{background:#e9e4f2;color:#a49db5;box-shadow:none}
-.micro{color:#a49db5;font-size:12.5px;line-height:1.7;margin-top:9px}
-.divider{height:1px;background:#f0ebfa;margin:20px 0 16px}
+.note1{color:#5f666e;font-size:13px;margin-top:7px;line-height:1.6}
+.btn{display:block;text-align:center;background:#111214;color:#fff;text-decoration:none;font-size:17px;font-weight:800;padding:16px;border-radius:999px;margin-top:18px;box-shadow:0 12px 24px rgba(17,18,20,.22);letter-spacing:1px}
+.btn.disabled{background:#e8eaf0;color:#5f666e;box-shadow:none}
+.micro{color:#5f666e;font-size:12.5px;line-height:1.7;margin-top:9px}
+.divider{height:1px;background:#eef0f4;margin:20px 0 16px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.chip{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1.5px solid #f0ebfa;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:7px;background:#fbfcfe;border:1.5px solid #eef0f4;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700}
 .chipdot{width:9px;height:9px;border-radius:50%;display:inline-block}
 .new{background:#ff3b5c;color:#fff;font-size:10px;padding:2px 6px;border-radius:999px;font-weight:800}
-.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.65;margin-bottom:9px;color:#3d3948}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.65;margin-bottom:9px;color:#3d4450}
 .ck{width:21px;height:21px;border-radius:50%;color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:2px}
-.body{color:#7a7488;font-size:14px;line-height:1.8}
-.dialog{background:#f7f5fb;border-radius:16px;padding:18px 16px;margin-top:12px}
+.body{color:#5f666e;font-size:14px;line-height:1.8}
+.dialog{background:#f6f8fc;border:1px solid #e7ecf4;border-radius:16px;padding:18px 16px;margin-top:12px}
 .dtitle{font-size:14.5px;font-weight:700;line-height:1.7}
 .dbtns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-.dbtn{padding:9px 16px;border-radius:10px;color:#2f7bff;font-size:14px;font-weight:600;background:#fff}
-.dbtn.replace{color:#ff3b5c;border:1.5px solid #ff8fa5;background:#fff0f3;font-weight:800}
-.linkbox{display:flex;gap:9px;align-items:center;background:#fff;border:1.5px solid #eee8fb;border-radius:13px;padding:9px 9px 9px 13px;margin-top:10px}
-.linktxt{flex:1;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#8a8496;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.copybtn{background:linear-gradient(90deg,#9070e7,#6145be);color:#fff;border:0;border-radius:10px;padding:9px 15px;font-size:13px;font-weight:800;cursor:pointer}
-.codebox{border:2px dashed #ff8fb0;border-radius:13px;padding:13px;font-size:16px;font-weight:800;word-break:break-all;background:#fff7fa;color:#d81b60}
-.rowbtns{display:flex;gap:10px;margin-top:12px}.mini{flex:1;text-align:center;background:#fff0f5;color:#d81b60;border:0;text-decoration:none;padding:11px;border-radius:11px;font-size:14px;font-weight:800;cursor:pointer}.mini.alt{background:#f4f1fd;color:#5b21b6}
-.search{width:100%;padding:14px 16px;border:0;border-radius:999px;font-size:16px;margin-bottom:20px;box-shadow:0 4px 16px rgba(150,110,255,.12);background:#fff}
-.faq{background:#fffdfd;border-radius:16px;padding:15px 18px;margin-bottom:10px;box-shadow:0 4px 16px rgba(120,90,200,.07)}
-.faq summary{cursor:pointer;font-weight:800;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;gap:10px}.faq summary::-webkit-details-marker{display:none}.plus{color:#b45cff}.faqbody{color:#7a7488;font-size:13.5px;line-height:1.8;padding-top:10px}
-.explore{display:flex;gap:9px;margin-top:18px}.explore a{flex:1;text-align:center;background:#fff;color:#3d3948;text-decoration:none;padding:13px 6px;border-radius:999px;font-size:14px;font-weight:800;box-shadow:0 4px 14px rgba(150,110,255,.12)}
-.tip{color:#a49db5;font-size:12.5px;line-height:1.8;margin-top:18px;text-align:center}
-.empty{color:#a49db5;text-align:center;padding:28px}
+.dbtn{padding:9px 16px;border-radius:999px;color:#2f7bff;font-size:14px;font-weight:600;background:#fff;border:1px solid #e7ecf4}
+.dbtn.replace{color:#e0245e;border:1.5px solid #ff8fa5;background:#fff0f3;font-weight:800}
+.linkbox{display:flex;gap:9px;align-items:center;background:#fff;border:1.5px solid #e7ecf4;border-radius:14px;padding:9px 9px 9px 13px;margin-top:10px}
+.linktxt{flex:1;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#5f666e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.copybtn{background:#111214;color:#fff;border:0;border-radius:999px;padding:9px 15px;font-size:13px;font-weight:800;cursor:pointer}
+.codebox{border:2px dashed #c9b8ff;border-radius:14px;padding:13px;font-size:16px;font-weight:800;word-break:break-all;background:linear-gradient(135deg,#f3efff,#eef6ff);color:#3b2f7a}
+.rowbtns{display:flex;gap:10px;margin-top:12px}.mini{flex:1;text-align:center;background:#111214;color:#fff;border:0;text-decoration:none;padding:12px;border-radius:999px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}.mini.alt{background:#eef0f6;color:#23262b}
+.search{width:100%;padding:14px 18px;border:1px solid #e7ecf4;border-radius:999px;font-size:16px;margin-bottom:20px;box-shadow:0 8px 20px rgba(90,110,180,.10);background:#fff;color:#23262b}
+.search:focus{outline:2px solid rgba(143,123,255,.35);border-color:#b8a9ff}
+.faq{background:#fff;border:1px solid rgba(231,231,226,.9);border-radius:16px;padding:15px 18px;margin-bottom:10px;box-shadow:0 6px 18px rgba(90,110,180,.07)}
+.faq summary{cursor:pointer;font-weight:800;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;gap:10px}.faq summary::-webkit-details-marker{display:none}.plus{color:#8f7bff}.faqbody{color:#5f666e;font-size:13.5px;line-height:1.8;padding-top:10px}
+.explore{display:flex;gap:9px;margin-top:18px}.explore a{flex:1;text-align:center;background:#fff;color:#23262b;text-decoration:none;padding:13px 6px;border-radius:999px;font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(90,110,180,.10);border:1px solid rgba(231,231,226,.9)}
+.tip{color:#5f666e;font-size:12.5px;line-height:1.8;margin-top:18px;text-align:center}
+.empty{color:#5f666e;text-align:center;padding:28px}
 .stepline{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.7;margin-bottom:10px}
 .stepn{width:24px;height:24px;border-radius:50%;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:1px}
 </style></head><body><div class="wrap">
@@ -310,8 +314,30 @@ else m.textContent=d.error||'提交失败，再试一次'}catch(e){m.textContent
 }
 
 const ADMIN_HTML = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>指令更新中心 · 管理后台</title><style>body{font-family:-apple-system,sans-serif;max-width:920px;margin:24px auto;padding:0 16px 40px;background:#f7f7f8;color:#222}input,button,textarea,select{font-size:14px;padding:8px;border-radius:8px;border:1px solid #ccc}button{background:#111;color:#fff;border:0;cursor:pointer;padding:9px 14px}button.ghost{background:#fff;color:#111;border:1px solid #ccc}button.danger{background:#e33}.card{background:#fff;padding:16px;border-radius:12px;margin-bottom:16px}label{font-size:12px;color:#777;display:block;margin:10px 0 4px}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}textarea{width:100%;box-sizing:border-box}.tip{color:#888;font-size:12px;line-height:1.7}h3{margin:4px 0}.xnav{position:sticky;top:8px;z-index:60;display:flex;gap:8px;background:#fff;border-radius:16px;padding:6px;box-shadow:0 4px 16px rgba(168,85,247,.14);margin-bottom:16px}.xnav a{flex:1;text-align:center;text-decoration:none;font-size:15px;font-weight:600;padding:10px 6px;border-radius:12px;color:#333;background:#f4f4f6}.xnav a.on{background:linear-gradient(135deg,#ff5f9e,#a855f7);color:#fff}</style></head>
-<body><nav class="xnav"><a href="https://mediasaver-fafo.onrender.com/admin">🎫 卡密后台</a><a class="on" href="https://shortcut-update-center.onrender.com/admin">🔄 指令更新中心</a></nav><h2>📲 指令更新中心 · 管理后台</h2>
+<title>指令更新中心 · 管理后台</title><style>
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;max-width:980px;margin:0 auto;padding:26px 16px 48px;color:#23262b;background:#eef3fb;background-image:radial-gradient(420px 300px at 6% -4%,rgba(255,217,160,.45),transparent 70%),radial-gradient(460px 320px at 98% 10%,rgba(191,227,255,.45),transparent 70%),linear-gradient(180deg,#e9f1fd 0%,#f2f4fb 45%,#f7f3ec 100%);background-attachment:fixed}
+input,button,textarea,select{font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid #dfe4ee;background:#fff;color:#23262b;font-family:inherit}
+input:focus,textarea:focus,select:focus{outline:2px solid rgba(143,123,255,.35);border-color:#b8a9ff}
+button{background:#111214;color:#fff;border:0;cursor:pointer;padding:10px 18px;border-radius:999px;font-weight:700}
+button.ghost{background:#eef0f6;color:#23262b}
+button.danger{background:#fef3f2;color:#b42318}
+.card{background:#fff;padding:22px;border-radius:20px;margin-bottom:20px;box-shadow:0 10px 30px rgba(90,110,180,.10);border:1px solid #e7e7e2}
+label{font-size:12.5px;color:#5f666e;display:block;margin:10px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+textarea{width:100%;box-sizing:border-box}
+.tip{color:#5f666e;font-size:12.5px;line-height:1.7}
+h3{margin:4px 0 10px;font-size:17px;font-weight:800}
+code{background:#f1f4fa;border-radius:6px;padding:1px 5px}
+.hero{background:linear-gradient(120deg,#ddd6ff,#bfe3ff 55%,#ffd9a0);border-radius:20px;padding:24px 22px;margin-bottom:20px;box-shadow:0 10px 30px rgba(90,110,180,.12)}
+.hero h2{margin:0 0 6px;font-size:22px;font-weight:900;color:#111214}
+.hero p{margin:0;color:#3d4450;font-size:13.5px}
+.scbox{border:1px solid #e7e7e2;border-radius:16px;padding:16px;margin-bottom:14px;overflow-x:auto;background:#fff}
+.reqbox{border:1px solid #e7e7e2;border-radius:14px;padding:12px 14px;margin:8px 0;overflow-x:auto;background:#fff}
+.xnav{position:sticky;top:8px;z-index:60;display:flex;gap:6px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:6px;box-shadow:0 8px 24px rgba(90,110,180,.12);margin-bottom:16px}
+.xnav a{flex:1;text-align:center;text-decoration:none;font-size:15px;font-weight:700;padding:10px 6px;border-radius:999px;color:#23262b;background:transparent}
+.xnav a.on{background:#111214;color:#fff}
+</style></head>
+<body><nav class="xnav"><a href="https://mediasaver-fafo.onrender.com/admin">🎫 卡密后台</a><a class="on" href="https://shortcut-update-center.onrender.com/admin">🔄 指令更新中心</a></nav><div class="hero"><h2>你好，这里是 指令更新中心工作台</h2><p id="heroDate">买家更新与版本管理</p></div>
 <div class="card" id="loginBox"><p>输入管理员口令（首次使用时输入即设为口令，请记牢）</p><input type="password" id="pw" placeholder="管理员口令"> <button onclick="login()">登录</button></div>
 <div id="main" style="display:none">
 <div class="card"><h3>站点设置</h3>
@@ -341,9 +367,9 @@ function reqName(slug){var s=S.find(function(x){return x.id===slug});return s?s.
 async function loadReq(){const d=await api('/api/admin/requests');if(!d.ok)return;RQ=d.requests||[];var pend=RQ.filter(function(r){return r.status==='pending'}).length;reqCnt.textContent=pend;
 reqList.innerHTML=RQ.length?RQ.map(function(r,ix){var pill=r.status==='approved'?'<b style="color:#0a9d58">已通过</b>':r.status==='rejected'?'<b style="color:#e5484d">已拒绝</b>':'<b style="color:#e8890c">待核对</b>';
 var btns=r.status==='pending'?'<button onclick="decide('+ix+',1)">✅ 通过</button> <button class="ghost" onclick="decide('+ix+',2)">拒绝</button>':(r.status==='approved'?'<button class="ghost" onclick="decide('+ix+',2)">撤销通过</button>':'<button class="ghost" onclick="decide('+ix+',3)">恢复待核对</button>');
-return '<div style="border:1px solid #eee;border-radius:10px;padding:10px;margin:8px 0"><b>'+reqName(r.slug)+'</b> · 订单号 <code style="font-size:14px">'+r.orderNo+'</code> · '+pill+'<br><span class="tip">提交：'+String(r.createdAt||'').replace('T',' ').slice(0,16)+(r.decidedAt?' · 处理：'+String(r.decidedAt).replace('T',' ').slice(0,16):'')+'</span><div style="margin-top:6px">'+btns+'</div></div>'}).join(''):'<p class="tip">还没有买家提交订单号。</p>'}
+return '<div class="reqbox"><b>'+reqName(r.slug)+'</b> · 订单号 <code style="font-size:14px">'+r.orderNo+'</code> · '+pill+'<br><span class="tip">提交：'+String(r.createdAt||'').replace('T',' ').slice(0,16)+(r.decidedAt?' · 处理：'+String(r.decidedAt).replace('T',' ').slice(0,16):'')+'</span><div style="margin-top:6px">'+btns+'</div></div>'}).join(''):'<p class="tip">还没有买家提交订单号。</p>'}
 async function decide(ix,code){const r=RQ[ix];if(!r)return;const st=['','approved','rejected','pending'][code]||'pending';const d=await api('/api/admin/requests/decision',{method:'POST',body:JSON.stringify({id:r.id,decision:st})});if(d.ok)loadReq();else alert(d.error||'操作失败')}
-function render(){cnt.textContent=S.length;list.innerHTML=S.map((s,i)=>'<div style="border:1px solid #eee;border-radius:12px;padding:14px;margin-bottom:12px">'
+function render(){cnt.textContent=S.length;list.innerHTML=S.map((s,i)=>'<div class="scbox">'
 +'<div class="row"><div><label>指令名称</label><input style="width:100%" value="'+ea(s.name)+'" onchange="S['+i+'].name=this.value"></div><div style="flex:0 0 90px;min-width:90px"><label>图标 emoji</label><input style="width:100%" value="'+ea(s.icon)+'" onchange="S['+i+'].icon=this.value"></div><div style="flex:0 0 110px;min-width:110px"><label>主题色</label><input type="color" style="width:100%;height:38px" value="'+ea(s.color)+'" onchange="S['+i+'].color=this.value"></div></div>'
 +'<div style="display:flex;gap:10px;align-items:center;margin-top:8px">'+(s.iconImg?'<img src="'+s.iconImg+'" style="width:44px;height:44px;border-radius:11px;object-fit:cover;border:1px solid #eee">':'<span class="tip">图标图片：未上传（现在用上面的 emoji）</span>')+'<label style="display:inline-block;border:1px solid #ccc;padding:7px 10px;border-radius:8px;cursor:pointer;margin:0">上传图标图片<input type="file" accept="image/*" style="display:none" onchange="upIcon('+i+',this)"></label>'+(s.iconImg?'<button class="ghost" onclick="clearIcon(\'+i+\')">清除图片，用 emoji</button>':'')+'<span class="tip">上传后自动压成小图；记得点下面「保存这个指令」才生效</span></div>'
 +'<div class="row"><div><label>指令 ID（slug，检查接口用，别随便改）</label><input style="width:100%" value="'+ea(s.id)+'" onchange="S['+i+'].id=this.value"></div><div><label>版本号（数字，越大越新）</label><input type="number" style="width:100%" value="'+s.version+'" onchange="S['+i+'].version=+this.value"></div><div><label>显示版本（如 v3）</label><input style="width:100%" value="'+ea(s.versionLabel)+'" onchange="S['+i+'].versionLabel=this.value"></div><div><label>更新日期</label><input style="width:100%" placeholder="2026-12-01" value="'+ea(s.updatedAt)+'" onchange="S['+i+'].updatedAt=this.value"></div></div>'
@@ -366,6 +392,7 @@ async function delOne(i){if(!confirm('删除「'+S[i].name+'」？'))return;awai
 async function move(i,dir){const j=i+dir;if(j<0||j>=S.length)return;const t=S[i];S[i]=S[j];S[j]=t;await api('/api/admin/reorder',{method:'POST',body:JSON.stringify({ids:S.map(x=>x.id)})});load()}
 async function exp(){const d=await api('/api/admin/export');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}));a.download='shortcut-update-center-backup.json';a.click()}
 function impF(inp){const f=inp.files[0];f.text().then(async t=>{await api('/api/admin/import',{method:'POST',body:t});alert('导入完成，请重新登录');location.reload()})}
+try{document.getElementById('heroDate').textContent='今天是 '+new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'})+' · 买家更新与版本管理'}catch(e){}
 </script></body></html>`;
 
 const server = http.createServer(async (req, res) => {
@@ -420,7 +447,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && u.pathname.startsWith('/update/')) {
       const slug = decodeURIComponent(u.pathname.slice('/update/'.length));
       const s = data.shortcuts.find(x => x.id === slug && x.visible);
-      if (!s) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('没找到这个指令，<a href="/">回更新中心</a>'); }
+      if (!s) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(`<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>没找到这个指令</title><style>body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;color:#23262b;background:#eef3fb;background-image:linear-gradient(180deg,#e9f1fd,#f7f3ec);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.c{background:#fff;border-radius:20px;padding:30px 26px;box-shadow:0 10px 30px rgba(90,110,180,.12);text-align:center;max-width:340px}p{font-size:16px;font-weight:700;margin:0 0 18px}a{display:inline-block;background:#111214;color:#fff;text-decoration:none;font-weight:800;padding:12px 26px;border-radius:999px}</style></head><body><div class="c"><p>没找到这个指令</p><a href="/">回更新中心</a></div></body></html>`); }
       // 单指令更新页：指令内部弹窗跳这里，只显示这一个；?code= 会回显买家的卡密方便更新后重填
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(buyerPage({ single: true, onlyId: s.id, code: u.searchParams.get('code') || '', unlocked: unlockedIds(req) }));
     }
