@@ -152,6 +152,64 @@ function parseFaq(text) {
   });
   return blocks.filter(b => b.t);
 }
+// ===== 吉祥物图片（与 server.js 同目录部署，启动时读入内存；文件缺失时页面会自动隐藏图片，不影响功能）=====
+const ASSETS = {};
+for (const n of ['lu-sleep.jpg', 'pikachu-sleep.jpg']) {
+  try { ASSETS['/assets/' + n] = fs.readFileSync(path.join(__dirname, n)); } catch {}
+}
+// ===== 随机配色主题（每次打开随机一款，纯展示，不存任何数据；默认 sky = 原工作台配色）=====
+const THEME_SCRIPT = `<script>(function(){var t=['dream','candy','mint','rainbow','confetti','sky'];try{document.documentElement.dataset.theme=t[Math.floor(Math.random()*t.length)]}catch(e){}})();</script>`;
+const THEME_CSS = `
+:root{
+--bgimg:radial-gradient(420px 300px at 8% -4%,rgba(255,217,160,.55),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(191,227,255,.55),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(221,214,255,.50),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(255,211,220,.50),transparent 70%),linear-gradient(180deg,#e9f1fd 0%,#f2f4fb 45%,#f7f3ec 100%);
+--gradimg:linear-gradient(90deg,#ff8a5c,#ff5a7a 48%,#8f7bff);
+--heroimg:linear-gradient(120deg,#ddd6ff,#bfe3ff 55%,#ffd9a0);
+--tintimg:linear-gradient(135deg,#f3efff,#eef6ff);
+--lockimg:linear-gradient(90deg,#ddd6ff,#bfe3ff);
+--dash:#c9b8ff;--deep:#3b2f7a;--focus:rgba(143,123,255,.35);--plusc:#8f7bff;--acfade:rgba(184,169,255,.30);
+}
+:root[data-theme="dream"]{
+--bgimg:radial-gradient(420px 300px at 8% -4%,rgba(255,183,77,.55),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(255,217,160,.60),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(255,167,107,.45),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(255,236,190,.60),transparent 70%),linear-gradient(180deg,#fff0d2 0%,#fff8ea 48%,#ffedd5 100%);
+--gradimg:linear-gradient(90deg,#ff9a3c,#ffb020 45%,#ff7a59);
+--heroimg:linear-gradient(120deg,#ffd9a0,#ffc987 55%,#ffb37b);
+--tintimg:linear-gradient(135deg,#fff4e0,#ffe9c4);
+--lockimg:linear-gradient(90deg,#ffd9a0,#ffb37b);
+--dash:#f0b45c;--deep:#7a4a12;--focus:rgba(255,150,50,.38);--plusc:#ef8f14;--acfade:rgba(255,170,60,.32);
+}
+:root[data-theme="candy"]{
+--bgimg:radial-gradient(420px 300px at 8% -4%,rgba(255,150,205,.50),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(168,230,255,.55),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(217,184,255,.50),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(255,194,221,.55),transparent 70%),linear-gradient(180deg,#ffe3f1 0%,#f3e9ff 48%,#e0f7ff 100%);
+--gradimg:linear-gradient(90deg,#ff5aa5,#b45cff 50%,#22a8e0);
+--heroimg:linear-gradient(120deg,#ffc2dd,#d9b8ff 55%,#a8e6ff);
+--tintimg:linear-gradient(135deg,#ffe9f5,#e9f7ff);
+--lockimg:linear-gradient(90deg,#ffc2dd,#a8e6ff);
+--dash:#dd9bd8;--deep:#6d2a6e;--focus:rgba(200,90,220,.32);--plusc:#c44fd6;--acfade:rgba(255,120,190,.30);
+}
+:root[data-theme="mint"]{
+--bgimg:radial-gradient(420px 300px at 8% -4%,rgba(140,240,170,.50),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(190,255,200,.55),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(120,230,160,.40),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(220,255,190,.55),transparent 70%),linear-gradient(180deg,#d9ffd4 0%,#eaffea 48%,#f2ffec 100%);
+--gradimg:linear-gradient(90deg,#2fbf71,#1d9d74 50%,#8ed94f);
+--heroimg:linear-gradient(120deg,#c9f7c0,#a5ecb0 55%,#dcffb0);
+--tintimg:linear-gradient(135deg,#eaffea,#d6f5cf);
+--lockimg:linear-gradient(90deg,#b8f0ae,#8fe388);
+--dash:#4db56f;--deep:#14532d;--focus:rgba(46,160,90,.35);--plusc:#1d9d5c;--acfade:rgba(90,200,120,.32);
+}
+:root[data-theme="rainbow"]{
+--bgimg:radial-gradient(400px 280px at 6% -4%,rgba(255,160,200,.50),transparent 70%),radial-gradient(420px 300px at 94% 8%,rgba(255,230,150,.55),transparent 70%),radial-gradient(420px 300px at 10% 90%,rgba(160,240,180,.50),transparent 70%),radial-gradient(400px 300px at 94% 92%,rgba(170,200,255,.55),transparent 70%),linear-gradient(180deg,#ffeef7 0%,#fefbe8 40%,#eafaf1 72%,#eef3ff 100%);
+--gradimg:linear-gradient(90deg,#ff8fb2,#ffb35c 25%,#eec93f 45%,#7ed957 65%,#5cb8ff 85%,#b48cff);
+--heroimg:linear-gradient(120deg,#ffd3e8,#ffe9a8 35%,#c8f2c0 65%,#bfe3ff);
+--tintimg:linear-gradient(135deg,#fff0f7,#eef7ff);
+--lockimg:linear-gradient(90deg,#ffd3e8,#bfe3ff);
+--dash:#d9a8e0;--deep:#5b3a7a;--focus:rgba(170,120,230,.32);--plusc:#a06cd5;--acfade:rgba(255,170,200,.32);
+}
+:root[data-theme="confetti"]{
+--bgimg:radial-gradient(circle 4px at 10% 20%,rgba(255,90,122,.55) 98%,transparent),radial-gradient(circle 3px at 22% 64%,rgba(255,176,32,.60) 98%,transparent),radial-gradient(circle 5px at 34% 12%,rgba(124,108,255,.50) 98%,transparent),radial-gradient(circle 3px at 46% 82%,rgba(34,181,115,.55) 98%,transparent),radial-gradient(circle 4px at 58% 30%,rgba(47,155,255,.50) 98%,transparent),radial-gradient(circle 3px at 66% 70%,rgba(255,90,122,.50) 98%,transparent),radial-gradient(circle 5px at 76% 16%,rgba(255,143,178,.55) 98%,transparent),radial-gradient(circle 3px at 84% 52%,rgba(255,176,32,.55) 98%,transparent),radial-gradient(circle 4px at 92% 84%,rgba(124,108,255,.50) 98%,transparent),radial-gradient(circle 3px at 16% 90%,rgba(47,155,255,.50) 98%,transparent),radial-gradient(420px 300px at 8% -4%,rgba(255,217,160,.50),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(255,194,221,.55),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(221,214,255,.50),transparent 70%),linear-gradient(180deg,#fff1e6 0%,#ffeef5 50%,#f3efff 100%);
+--gradimg:linear-gradient(90deg,#ff7a59,#ff5a7a 45%,#b45cff);
+--heroimg:linear-gradient(120deg,#ffd9a0,#ffc2dd 55%,#ddd6ff);
+--tintimg:linear-gradient(135deg,#fff3e8,#ffeef7);
+--lockimg:linear-gradient(90deg,#ffc2dd,#ddd6ff);
+--dash:#f0a6c0;--deep:#7a2a4a;--focus:rgba(255,90,140,.32);--plusc:#e5488f;--acfade:rgba(255,140,170,.32);
+}
+`;
+
 function buyerPage(opts = {}) {
   const site = data.site;
   const code = String(opts.code || '').slice(0, 200);
@@ -198,29 +256,35 @@ function buyerPage(opts = {}) {
     <div class="check"><span class="ck" style="background:#b45cff">?</span><span><b>提示「无法打开，未受信任」？</b><br><span class="body">首次使用快捷指令需要简单设置，跟着新手教程走一遍即可。</span></span></div></section>` : '';
   const mainTitle = one ? `「${esc(one.name)}」<span class="grad">更新啦</span>` : `${esc(site.title).replace(/更新中心/, '')}<span class="grad">更新中心</span>`;
   return `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(site.title)}</title><style>
-*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;color:#23262b;background:#eef3fb;background-image:radial-gradient(420px 300px at 8% -4%,rgba(255,217,160,.55),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(191,227,255,.55),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(221,214,255,.50),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(255,211,220,.50),transparent 70%),linear-gradient(180deg,#e9f1fd 0%,#f2f4fb 45%,#f7f3ec 100%);background-attachment:fixed}
+<title>${esc(site.title)}</title>${THEME_SCRIPT}<style>${THEME_CSS}
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;color:#23262b;background:#eef3fb;background-image:var(--bgimg);background-attachment:fixed}
 .wrap{max-width:520px;margin:0 auto;padding:26px 16px 44px}
 .topbar{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:10px 18px;font-weight:800;box-shadow:0 8px 24px rgba(90,110,180,.10);margin-bottom:20px}
 .topbar .brand{color:#111214}.topbar a{color:#5f666e;text-decoration:none;font-size:13px;font-weight:600}
 h1.title{font-size:31px;line-height:1.3;margin:6px 0 10px;font-weight:900;letter-spacing:.5px;text-align:center}
-.grad{background:linear-gradient(90deg,#ff8a5c,#ff5a7a 48%,#8f7bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.grad{background:var(--gradimg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{display:flex;align-items:center;gap:16px;justify-content:center;margin:2px 0 6px}
+.mascot{width:100px;height:100px;border-radius:22px;object-fit:cover;flex:0 0 auto;box-shadow:0 10px 24px rgba(90,80,60,.22);border:3px solid rgba(255,255,255,.85)}
+.hero.single .mascot{width:78px;height:78px;border-radius:18px}
+.herotxt{flex:1;min-width:0}
+.hero .title{text-align:left;margin:0 0 6px}
+.hero .sub{text-align:left;margin:0;max-width:none}
 .sub{color:#5f666e;font-size:14px;line-height:1.8;margin:0 auto 16px;text-align:center;max-width:420px}
 .center{text-align:center}.red{color:#e0245e}
 .pill{display:block;width:fit-content;margin:0 auto 18px;background:#fff;border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;color:#23262b;text-decoration:none;box-shadow:0 8px 20px rgba(90,110,180,.12)}
 .herobadge{display:block;width:fit-content;margin:0 auto 14px;background:#111214;color:#fff;border-radius:999px;padding:8px 18px;font-size:13px;font-weight:700;box-shadow:0 8px 20px rgba(17,18,20,.20)}
 .card{background:#fff;border:1px solid rgba(231,231,226,.9);border-radius:20px;padding:24px;margin-bottom:20px;box-shadow:0 10px 30px rgba(90,110,180,.10)}
 .card.item{position:relative;overflow:hidden}
-.card.item::before{content:'';position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--ac,#b8a9ff),rgba(255,255,255,0) 85%)}
+.card.item::before{content:'';position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--ac,#b8a9ff),var(--acfade) 85%)}
 .sect{font-weight:800;font-size:16px;margin-bottom:12px}
 .head{display:flex;gap:14px;align-items:flex-start}.icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:29px;flex:0 0 auto;box-shadow:0 6px 14px rgba(0,0,0,.12);overflow:hidden}.icon img{width:100%;height:100%;object-fit:cover;display:block}
 .wxmask{position:fixed;inset:0;background:rgba(30,34,48,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}.wxmask.show{display:flex}
 .wxbox{background:#fff;border-radius:20px;padding:26px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 44px rgba(60,60,120,.28)}
-.wxid{border:2px dashed #c9b8ff;border-radius:14px;padding:12px;font-size:18px;font-weight:900;letter-spacing:.5px;background:linear-gradient(135deg,#f3efff,#eef6ff);color:#3b2f7a;margin:12px 0;word-break:break-all}
+.wxid{border:2px dashed var(--dash);border-radius:14px;padding:12px;font-size:18px;font-weight:900;letter-spacing:.5px;background:var(--tintimg);color:var(--deep);margin:12px 0;word-break:break-all}
 .wxsteps{color:#5f666e;font-size:13.5px;line-height:1.9;text-align:left;margin:10px 0 4px}
-.btn.lockbtn{border:0;width:100%;cursor:pointer;font-family:inherit;background:linear-gradient(90deg,#ddd6ff,#bfe3ff);color:#23262b;box-shadow:0 10px 22px rgba(140,150,220,.28)}
+.btn.lockbtn{border:0;width:100%;cursor:pointer;font-family:inherit;background:var(--lockimg);color:#23262b;box-shadow:0 10px 22px rgba(140,150,220,.28)}
 .unlockinput{width:100%;padding:14px;border:1.5px solid #dfe4ee;border-radius:14px;font-size:17px;margin:12px 0 4px;text-align:center;box-sizing:border-box;background:#fbfcfe;color:#23262b}
-.unlockinput:focus{outline:2px solid rgba(143,123,255,.35);border-color:#b8a9ff}
+.unlockinput:focus{outline:2px solid var(--focus);border-color:var(--dash)}
 .unlockerr{color:#b42318;font-size:13px;min-height:18px;margin-top:6px}
 .ttl{flex:1}.ttl h2{font-size:19px;margin:2px 0 8px;font-weight:900}
 .badge{display:inline-block;color:#fff;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px}
@@ -244,12 +308,12 @@ h1.title{font-size:31px;line-height:1.3;margin:6px 0 10px;font-weight:900;letter
 .linkbox{display:flex;gap:9px;align-items:center;background:#fff;border:1.5px solid #e7ecf4;border-radius:14px;padding:9px 9px 9px 13px;margin-top:10px}
 .linktxt{flex:1;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#5f666e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .copybtn{background:#111214;color:#fff;border:0;border-radius:999px;padding:9px 15px;font-size:13px;font-weight:800;cursor:pointer}
-.codebox{border:2px dashed #c9b8ff;border-radius:14px;padding:13px;font-size:16px;font-weight:800;word-break:break-all;background:linear-gradient(135deg,#f3efff,#eef6ff);color:#3b2f7a}
+.codebox{border:2px dashed var(--dash);border-radius:14px;padding:13px;font-size:16px;font-weight:800;word-break:break-all;background:var(--tintimg);color:var(--deep)}
 .rowbtns{display:flex;gap:10px;margin-top:12px}.mini{flex:1;text-align:center;background:#111214;color:#fff;border:0;text-decoration:none;padding:12px;border-radius:999px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}.mini.alt{background:#eef0f6;color:#23262b}
 .search{width:100%;padding:14px 18px;border:1px solid #e7ecf4;border-radius:999px;font-size:16px;margin-bottom:20px;box-shadow:0 8px 20px rgba(90,110,180,.10);background:#fff;color:#23262b}
-.search:focus{outline:2px solid rgba(143,123,255,.35);border-color:#b8a9ff}
+.search:focus{outline:2px solid var(--focus);border-color:var(--dash)}
 .faq{background:#fff;border:1px solid rgba(231,231,226,.9);border-radius:16px;padding:15px 18px;margin-bottom:10px;box-shadow:0 6px 18px rgba(90,110,180,.07)}
-.faq summary{cursor:pointer;font-weight:800;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;gap:10px}.faq summary::-webkit-details-marker{display:none}.plus{color:#8f7bff}.faqbody{color:#5f666e;font-size:13.5px;line-height:1.8;padding-top:10px}
+.faq summary{cursor:pointer;font-weight:800;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;gap:10px}.faq summary::-webkit-details-marker{display:none}.plus{color:var(--plusc)}.faqbody{color:#5f666e;font-size:13.5px;line-height:1.8;padding-top:10px}
 .explore{display:flex;gap:9px;margin-top:18px}.explore a{flex:1;text-align:center;background:#fff;color:#23262b;text-decoration:none;padding:13px 6px;border-radius:999px;font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(90,110,180,.10);border:1px solid rgba(231,231,226,.9)}
 .tip{color:#5f666e;font-size:12.5px;line-height:1.8;margin-top:18px;text-align:center}
 .empty{color:#5f666e;text-align:center;padding:28px}
@@ -258,8 +322,8 @@ h1.title{font-size:31px;line-height:1.3;margin:6px 0 10px;font-weight:900;letter
 </style></head><body><div class="wrap">
 <div class="topbar"><span class="brand">🎈 ${esc(site.title)}</span>${site.wechat ? `<a href="#" onclick="contactSeller(event)">联系卖家</a>` : (site.contactUrl ? `<a href="${esc(site.contactUrl)}">联系卖家</a>` : '')}</div>
 <span class="herobadge">✦ 持续更新中 · 共 ${items.length} 个指令 ✦</span>
-<h1 class="title">${mainTitle}</h1>
-<p class="sub">${esc(site.subtitle)}</p>
+<div class="hero${single ? ' single' : ''}"><img class="mascot" src="/assets/lu-sleep.jpg" alt="LU 保存助手" onerror="this.style.display='none'"><div class="herotxt"><h1 class="title">${mainTitle}</h1>
+<p class="sub">${esc(site.subtitle)}</p></div></div>
 ${site.tutorialUrl ? `<a class="pill" href="${esc(site.tutorialUrl)}">▶ 查看视频教程</a>` : ''}
 ${single ? '' : `<input class="search" id="q" placeholder="🔍 搜索你的指令名称…" oninput="filt()">`}
 <div id="list">${cards || '<div class="empty">暂时还没有上架的指令</div>'}</div>
@@ -314,10 +378,10 @@ else m.textContent=d.error||'提交失败，再试一次'}catch(e){m.textContent
 }
 
 const ADMIN_HTML = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>指令更新中心 · 管理后台</title><style>
-*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;max-width:980px;margin:0 auto;padding:26px 16px 48px;color:#23262b;background:#eef3fb;background-image:radial-gradient(420px 300px at 6% -4%,rgba(255,217,160,.45),transparent 70%),radial-gradient(460px 320px at 98% 10%,rgba(191,227,255,.45),transparent 70%),linear-gradient(180deg,#e9f1fd 0%,#f2f4fb 45%,#f7f3ec 100%);background-attachment:fixed}
+<title>指令更新中心 · 管理后台</title>${THEME_SCRIPT}<style>${THEME_CSS}
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;max-width:980px;margin:0 auto;padding:26px 16px 48px;color:#23262b;background:#eef3fb;background-image:var(--bgimg);background-attachment:fixed}
 input,button,textarea,select{font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid #dfe4ee;background:#fff;color:#23262b;font-family:inherit}
-input:focus,textarea:focus,select:focus{outline:2px solid rgba(143,123,255,.35);border-color:#b8a9ff}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--focus);border-color:var(--dash)}
 button{background:#111214;color:#fff;border:0;cursor:pointer;padding:10px 18px;border-radius:999px;font-weight:700}
 button.ghost{background:#eef0f6;color:#23262b}
 button.danger{background:#fef3f2;color:#b42318}
@@ -328,7 +392,8 @@ textarea{width:100%;box-sizing:border-box}
 .tip{color:#5f666e;font-size:12.5px;line-height:1.7}
 h3{margin:4px 0 10px;font-size:17px;font-weight:800}
 code{background:#f1f4fa;border-radius:6px;padding:1px 5px}
-.hero{background:linear-gradient(120deg,#ddd6ff,#bfe3ff 55%,#ffd9a0);border-radius:20px;padding:24px 22px;margin-bottom:20px;box-shadow:0 10px 30px rgba(90,110,180,.12)}
+.hero{background:var(--heroimg);border-radius:20px;padding:24px 22px;margin-bottom:20px;box-shadow:0 10px 30px rgba(90,110,180,.12);display:flex;align-items:center;gap:16px}
+.hero .pika{width:84px;height:84px;border-radius:18px;object-fit:cover;flex:0 0 auto;box-shadow:0 8px 20px rgba(90,80,60,.25);border:3px solid rgba(255,255,255,.8)}
 .hero h2{margin:0 0 6px;font-size:22px;font-weight:900;color:#111214}
 .hero p{margin:0;color:#3d4450;font-size:13.5px}
 .scbox{border:1px solid #e7e7e2;border-radius:16px;padding:16px;margin-bottom:14px;overflow-x:auto;background:#fff}
@@ -337,7 +402,7 @@ code{background:#f1f4fa;border-radius:6px;padding:1px 5px}
 .xnav a{flex:1;text-align:center;text-decoration:none;font-size:15px;font-weight:700;padding:10px 6px;border-radius:999px;color:#23262b;background:transparent}
 .xnav a.on{background:#111214;color:#fff}
 </style></head>
-<body><nav class="xnav"><a href="https://mediasaver-fafo.onrender.com/admin">🎫 卡密后台</a><a class="on" href="https://shortcut-update-center.onrender.com/admin">🔄 指令更新中心</a></nav><div class="hero"><h2>你好，这里是 指令更新中心工作台</h2><p id="heroDate">买家更新与版本管理</p></div>
+<body><nav class="xnav"><a href="https://mediasaver-fafo.onrender.com/admin">🎫 卡密后台</a><a class="on" href="https://shortcut-update-center.onrender.com/admin">🔄 指令更新中心</a></nav><div class="hero"><img class="pika" src="/assets/pikachu-sleep.jpg" alt="" onerror="this.style.display='none'"><div><h2>你好，这里是 指令更新中心工作台</h2><p id="heroDate">买家更新与版本管理</p></div></div>
 <div class="card" id="loginBox"><p>输入管理员口令（首次使用时输入即设为口令，请记牢）</p><input type="password" id="pw" placeholder="管理员口令"> <button onclick="login()">登录</button></div>
 <div id="main" style="display:none">
 <div class="card"><h3>站点设置</h3>
@@ -398,6 +463,7 @@ try{document.getElementById('heroDate').textContent='今天是 '+new Date().toLo
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   try {
+    if (req.method === 'GET' && ASSETS[u.pathname]) { const buf = ASSETS[u.pathname]; res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'Content-Length': buf.length }); return res.end(buf); }
     if (req.method === 'GET' && u.pathname === '/') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(buyerPage({ code: u.searchParams.get('code') || '', unlocked: unlockedIds(req) })); }
     if (req.method === 'POST' && u.pathname === '/api/unlock') {
       const b = await readBody(req);
@@ -447,7 +513,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && u.pathname.startsWith('/update/')) {
       const slug = decodeURIComponent(u.pathname.slice('/update/'.length));
       const s = data.shortcuts.find(x => x.id === slug && x.visible);
-      if (!s) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(`<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>没找到这个指令</title><style>body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;color:#23262b;background:#eef3fb;background-image:linear-gradient(180deg,#e9f1fd,#f7f3ec);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.c{background:#fff;border-radius:20px;padding:30px 26px;box-shadow:0 10px 30px rgba(90,110,180,.12);text-align:center;max-width:340px}p{font-size:16px;font-weight:700;margin:0 0 18px}a{display:inline-block;background:#111214;color:#fff;text-decoration:none;font-weight:800;padding:12px 26px;border-radius:999px}</style></head><body><div class="c"><p>没找到这个指令</p><a href="/">回更新中心</a></div></body></html>`); }
+      if (!s) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(`<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>没找到这个指令</title>${THEME_SCRIPT}<style>${THEME_CSS}body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;color:#23262b;background:#eef3fb;background-image:var(--bgimg);background-attachment:fixed;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.c{background:#fff;border-radius:20px;padding:30px 26px;box-shadow:0 10px 30px rgba(90,110,180,.12);text-align:center;max-width:340px}p{font-size:16px;font-weight:700;margin:0 0 18px}a{display:inline-block;background:#111214;color:#fff;text-decoration:none;font-weight:800;padding:12px 26px;border-radius:999px}</style></head><body><div class="c"><p>没找到这个指令</p><a href="/">回更新中心</a></div></body></html>`); }
       // 单指令更新页：指令内部弹窗跳这里，只显示这一个；?code= 会回显买家的卡密方便更新后重填
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(buyerPage({ single: true, onlyId: s.id, code: u.searchParams.get('code') || '', unlocked: unlockedIds(req) }));
     }
