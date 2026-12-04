@@ -154,59 +154,18 @@ function parseFaq(text) {
 }
 // ===== 吉祥物图片（与 server.js 同目录部署，启动时读入内存；文件缺失时页面会自动隐藏图片，不影响功能）=====
 const ASSETS = {};
-for (const n of ['lu-sleep.jpg', 'pikachu-sleep.jpg']) {
+for (const n of ['lu-sleep.jpg', 'lu-happy.jpg']) {
   try { ASSETS['/assets/' + n] = fs.readFileSync(path.join(__dirname, n)); } catch {}
 }
-// ===== 随机配色主题（每次打开随机一款，纯展示，不存任何数据；默认 sky = 原工作台配色）=====
-const THEME_SCRIPT = `<script>(function(){var t=['dream','candy','mint','rainbow','confetti','sky'];try{document.documentElement.dataset.theme=t[Math.floor(Math.random()*t.length)]}catch(e){}})();</script>`;
+// ===== 统一配色主题（全站一套：暖粉彩 wash 底 + 磨砂白卡 + 黑胶囊按钮，纯展示，不存任何数据）=====
 const THEME_CSS = `
 :root{
---bgimg:radial-gradient(420px 300px at 8% -4%,rgba(255,217,160,.55),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(191,227,255,.55),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(221,214,255,.50),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(255,211,220,.50),transparent 70%),linear-gradient(180deg,#e9f1fd 0%,#f2f4fb 45%,#f7f3ec 100%);
---gradimg:linear-gradient(90deg,#ff8a5c,#ff5a7a 48%,#8f7bff);
---heroimg:linear-gradient(120deg,#ddd6ff,#bfe3ff 55%,#ffd9a0);
---tintimg:linear-gradient(135deg,#f3efff,#eef6ff);
---lockimg:linear-gradient(90deg,#ddd6ff,#bfe3ff);
---dash:#c9b8ff;--deep:#3b2f7a;--focus:rgba(143,123,255,.35);--plusc:#8f7bff;--acfade:rgba(184,169,255,.30);
-}
-:root[data-theme="dream"]{
---bgimg:radial-gradient(420px 300px at 8% -4%,rgba(255,183,77,.55),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(255,217,160,.60),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(255,167,107,.45),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(255,236,190,.60),transparent 70%),linear-gradient(180deg,#fff0d2 0%,#fff8ea 48%,#ffedd5 100%);
---gradimg:linear-gradient(90deg,#ff9a3c,#ffb020 45%,#ff7a59);
---heroimg:linear-gradient(120deg,#ffd9a0,#ffc987 55%,#ffb37b);
---tintimg:linear-gradient(135deg,#fff4e0,#ffe9c4);
---lockimg:linear-gradient(90deg,#ffd9a0,#ffb37b);
---dash:#f0b45c;--deep:#7a4a12;--focus:rgba(255,150,50,.38);--plusc:#ef8f14;--acfade:rgba(255,170,60,.32);
-}
-:root[data-theme="candy"]{
---bgimg:radial-gradient(420px 300px at 8% -4%,rgba(255,150,205,.50),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(168,230,255,.55),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(217,184,255,.50),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(255,194,221,.55),transparent 70%),linear-gradient(180deg,#ffe3f1 0%,#f3e9ff 48%,#e0f7ff 100%);
---gradimg:linear-gradient(90deg,#ff5aa5,#b45cff 50%,#22a8e0);
---heroimg:linear-gradient(120deg,#ffc2dd,#d9b8ff 55%,#a8e6ff);
---tintimg:linear-gradient(135deg,#ffe9f5,#e9f7ff);
---lockimg:linear-gradient(90deg,#ffc2dd,#a8e6ff);
---dash:#dd9bd8;--deep:#6d2a6e;--focus:rgba(200,90,220,.32);--plusc:#c44fd6;--acfade:rgba(255,120,190,.30);
-}
-:root[data-theme="mint"]{
---bgimg:radial-gradient(420px 300px at 8% -4%,rgba(140,240,170,.50),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(190,255,200,.55),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(120,230,160,.40),transparent 70%),radial-gradient(380px 280px at 92% 92%,rgba(220,255,190,.55),transparent 70%),linear-gradient(180deg,#d9ffd4 0%,#eaffea 48%,#f2ffec 100%);
---gradimg:linear-gradient(90deg,#2fbf71,#1d9d74 50%,#8ed94f);
---heroimg:linear-gradient(120deg,#c9f7c0,#a5ecb0 55%,#dcffb0);
---tintimg:linear-gradient(135deg,#eaffea,#d6f5cf);
---lockimg:linear-gradient(90deg,#b8f0ae,#8fe388);
---dash:#4db56f;--deep:#14532d;--focus:rgba(46,160,90,.35);--plusc:#1d9d5c;--acfade:rgba(90,200,120,.32);
-}
-:root[data-theme="rainbow"]{
---bgimg:radial-gradient(400px 280px at 6% -4%,rgba(255,160,200,.50),transparent 70%),radial-gradient(420px 300px at 94% 8%,rgba(255,230,150,.55),transparent 70%),radial-gradient(420px 300px at 10% 90%,rgba(160,240,180,.50),transparent 70%),radial-gradient(400px 300px at 94% 92%,rgba(170,200,255,.55),transparent 70%),linear-gradient(180deg,#ffeef7 0%,#fefbe8 40%,#eafaf1 72%,#eef3ff 100%);
---gradimg:linear-gradient(90deg,#ff8fb2,#ffb35c 25%,#eec93f 45%,#7ed957 65%,#5cb8ff 85%,#b48cff);
---heroimg:linear-gradient(120deg,#ffd3e8,#ffe9a8 35%,#c8f2c0 65%,#bfe3ff);
---tintimg:linear-gradient(135deg,#fff0f7,#eef7ff);
---lockimg:linear-gradient(90deg,#ffd3e8,#bfe3ff);
---dash:#d9a8e0;--deep:#5b3a7a;--focus:rgba(170,120,230,.32);--plusc:#a06cd5;--acfade:rgba(255,170,200,.32);
-}
-:root[data-theme="confetti"]{
---bgimg:radial-gradient(circle 4px at 10% 20%,rgba(255,90,122,.55) 98%,transparent),radial-gradient(circle 3px at 22% 64%,rgba(255,176,32,.60) 98%,transparent),radial-gradient(circle 5px at 34% 12%,rgba(124,108,255,.50) 98%,transparent),radial-gradient(circle 3px at 46% 82%,rgba(34,181,115,.55) 98%,transparent),radial-gradient(circle 4px at 58% 30%,rgba(47,155,255,.50) 98%,transparent),radial-gradient(circle 3px at 66% 70%,rgba(255,90,122,.50) 98%,transparent),radial-gradient(circle 5px at 76% 16%,rgba(255,143,178,.55) 98%,transparent),radial-gradient(circle 3px at 84% 52%,rgba(255,176,32,.55) 98%,transparent),radial-gradient(circle 4px at 92% 84%,rgba(124,108,255,.50) 98%,transparent),radial-gradient(circle 3px at 16% 90%,rgba(47,155,255,.50) 98%,transparent),radial-gradient(420px 300px at 8% -4%,rgba(255,217,160,.50),transparent 70%),radial-gradient(460px 320px at 96% 12%,rgba(255,194,221,.55),transparent 70%),radial-gradient(420px 300px at 12% 88%,rgba(221,214,255,.50),transparent 70%),linear-gradient(180deg,#fff1e6 0%,#ffeef5 50%,#f3efff 100%);
---gradimg:linear-gradient(90deg,#ff7a59,#ff5a7a 45%,#b45cff);
---heroimg:linear-gradient(120deg,#ffd9a0,#ffc2dd 55%,#ddd6ff);
---tintimg:linear-gradient(135deg,#fff3e8,#ffeef7);
---lockimg:linear-gradient(90deg,#ffc2dd,#ddd6ff);
---dash:#f0a6c0;--deep:#7a2a4a;--focus:rgba(255,90,140,.32);--plusc:#e5488f;--acfade:rgba(255,140,170,.32);
+--bgimg:linear-gradient(160deg,#FFF6EC,#FDEFF6 45%,#EEF6FF);
+--gradimg:linear-gradient(90deg,#FF99C9,#FFAB5F 45%,#FCE17E 70%,#87D7F5);
+--heroimg:linear-gradient(120deg,#FFD3E6,#FFF0B3 55%,#CDEFFA);
+--tintimg:linear-gradient(135deg,#FFF6EC,#FDEFF6);
+--lockimg:linear-gradient(90deg,#FFD3E6,#CDEFFA);
+--dash:#FF99C9;--deep:#20222a;--focus:rgba(7,114,229,.35);--plusc:#FF99C9;--acfade:rgba(255,153,201,.30);
 }
 `;
 
@@ -253,39 +212,39 @@ function buyerPage(opts = {}) {
     <div class="red center" style="font-size:13px;font-weight:700;margin-top:8px">↑ 请点击「替换」</div></section>`;
   const oneLocked = one && isLockedMode(one) && !(opts.unlocked && opts.unlocked.has(one.id));
   const problemHtml = one && one.icloudUrl && !oneLocked ? `<section class="card"><div class="sect">🛟 遇到问题</div>
-    <div class="check"><span class="ck" style="background:#b45cff">?</span><span><b>提示「无法打开，未受信任」？</b><br><span class="body">首次使用快捷指令需要简单设置，跟着新手教程走一遍即可。</span></span></div></section>` : '';
+    <div class="check"><span class="ck" style="background:#E4DFFF;color:#20222a">?</span><span><b>提示「无法打开，未受信任」？</b><br><span class="body">首次使用快捷指令需要简单设置，跟着新手教程走一遍即可。</span></span></div></section>` : '';
   const mainTitle = one ? `「${esc(one.name)}」<span class="grad">更新啦</span>` : `${esc(site.title).replace(/更新中心/, '')}<span class="grad">更新中心</span>`;
   return `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(site.title)}</title>${THEME_SCRIPT}<style>${THEME_CSS}
-*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;color:#23262b;background:#eef3fb;background-image:var(--bgimg);background-attachment:fixed}
+<title>${esc(site.title)}</title><style>${THEME_CSS}
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;color:#20222a;background:#FFF6EC;background-image:var(--bgimg);background-attachment:fixed}
 .wrap{max-width:520px;margin:0 auto;padding:26px 16px 44px}
-.topbar{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:10px 18px;font-weight:800;box-shadow:0 8px 24px rgba(90,110,180,.10);margin-bottom:20px}
+.topbar{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:10px 18px;font-weight:800;box-shadow:0 8px 24px rgba(244,114,182,.10);margin-bottom:20px}
 .topbar .brand{color:#111214}.topbar a{color:#5f666e;text-decoration:none;font-size:13px;font-weight:600}
 h1.title{font-size:31px;line-height:1.3;margin:6px 0 10px;font-weight:900;letter-spacing:.5px;text-align:center}
 .grad{background:var(--gradimg);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero{display:flex;align-items:center;gap:16px;justify-content:center;margin:2px 0 6px}
-.mascot{width:100px;height:100px;border-radius:22px;object-fit:cover;flex:0 0 auto;box-shadow:0 10px 24px rgba(90,80,60,.22);border:3px solid rgba(255,255,255,.85)}
+.mascot{width:100px;height:100px;border-radius:22px;object-fit:cover;flex:0 0 auto;box-shadow:0 10px 24px rgba(244,114,182,.25);border:3px solid rgba(255,255,255,.85)}
 .hero.single .mascot{width:78px;height:78px;border-radius:18px}
 .herotxt{flex:1;min-width:0}
 .hero .title{text-align:left;margin:0 0 6px}
 .hero .sub{text-align:left;margin:0;max-width:none}
 .sub{color:#5f666e;font-size:14px;line-height:1.8;margin:0 auto 16px;text-align:center;max-width:420px}
-.center{text-align:center}.red{color:#e0245e}
-.pill{display:block;width:fit-content;margin:0 auto 18px;background:#fff;border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;color:#23262b;text-decoration:none;box-shadow:0 8px 20px rgba(90,110,180,.12)}
+.center{text-align:center}.red{color:#E53917}
+.pill{display:block;width:fit-content;margin:0 auto 18px;background:#fff;border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;color:#20222a;text-decoration:none;box-shadow:0 8px 20px rgba(244,114,182,.12)}
 .herobadge{display:block;width:fit-content;margin:0 auto 14px;background:#111214;color:#fff;border-radius:999px;padding:8px 18px;font-size:13px;font-weight:700;box-shadow:0 8px 20px rgba(17,18,20,.20)}
-.card{background:#fff;border:1px solid rgba(231,231,226,.9);border-radius:20px;padding:24px;margin-bottom:20px;box-shadow:0 10px 30px rgba(90,110,180,.10)}
+.card{background:rgba(255,255,255,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(231,231,226,.9);border-radius:20px;padding:24px;margin-bottom:20px;box-shadow:0 10px 30px rgba(244,114,182,.10)}
 .card.item{position:relative;overflow:hidden}
 .card.item::before{content:'';position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,var(--ac,#b8a9ff),var(--acfade) 85%)}
 .sect{font-weight:800;font-size:16px;margin-bottom:12px}
 .head{display:flex;gap:14px;align-items:flex-start}.icon{width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:29px;flex:0 0 auto;box-shadow:0 6px 14px rgba(0,0,0,.12);overflow:hidden}.icon img{width:100%;height:100%;object-fit:cover;display:block}
 .wxmask{position:fixed;inset:0;background:rgba(30,34,48,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}.wxmask.show{display:flex}
-.wxbox{background:#fff;border-radius:20px;padding:26px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 44px rgba(60,60,120,.28)}
+.wxbox{background:#fff;border-radius:20px;padding:26px 22px;max-width:340px;width:100%;text-align:center;box-shadow:0 18px 44px rgba(244,114,182,.28)}
 .wxid{border:2px dashed var(--dash);border-radius:14px;padding:12px;font-size:18px;font-weight:900;letter-spacing:.5px;background:var(--tintimg);color:var(--deep);margin:12px 0;word-break:break-all}
 .wxsteps{color:#5f666e;font-size:13.5px;line-height:1.9;text-align:left;margin:10px 0 4px}
-.btn.lockbtn{border:0;width:100%;cursor:pointer;font-family:inherit;background:var(--lockimg);color:#23262b;box-shadow:0 10px 22px rgba(140,150,220,.28)}
-.unlockinput{width:100%;padding:14px;border:1.5px solid #dfe4ee;border-radius:14px;font-size:17px;margin:12px 0 4px;text-align:center;box-sizing:border-box;background:#fbfcfe;color:#23262b}
+.btn.lockbtn{border:0;width:100%;cursor:pointer;font-family:inherit;background:var(--lockimg);color:#20222a;box-shadow:0 10px 22px rgba(255,153,201,.35)}
+.unlockinput{width:100%;padding:14px;border:1.5px solid #dfe4ee;border-radius:14px;font-size:17px;margin:12px 0 4px;text-align:center;box-sizing:border-box;background:#fbfcfe;color:#20222a}
 .unlockinput:focus{outline:2px solid var(--focus);border-color:var(--dash)}
-.unlockerr{color:#b42318;font-size:13px;min-height:18px;margin-top:6px}
+.unlockerr{color:#E53917;font-size:13px;min-height:18px;margin-top:6px}
 .ttl{flex:1}.ttl h2{font-size:19px;margin:2px 0 8px;font-weight:900}
 .badge{display:inline-block;color:#fff;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px}
 .note1{color:#5f666e;font-size:13px;margin-top:7px;line-height:1.6}
@@ -296,29 +255,29 @@ h1.title{font-size:31px;line-height:1.3;margin:6px 0 10px;font-weight:900;letter
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .chip{display:inline-flex;align-items:center;gap:7px;background:#fbfcfe;border:1.5px solid #eef0f4;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700}
 .chipdot{width:9px;height:9px;border-radius:50%;display:inline-block}
-.new{background:#ff3b5c;color:#fff;font-size:10px;padding:2px 6px;border-radius:999px;font-weight:800}
+.new{background:#E53917;color:#fff;font-size:10px;padding:2px 6px;border-radius:999px;font-weight:800}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.65;margin-bottom:9px;color:#3d4450}
 .ck{width:21px;height:21px;border-radius:50%;color:#fff;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:2px}
 .body{color:#5f666e;font-size:14px;line-height:1.8}
-.dialog{background:#f6f8fc;border:1px solid #e7ecf4;border-radius:16px;padding:18px 16px;margin-top:12px}
+.dialog{background:#FFFBF6;border:1px solid #e7ecf4;border-radius:16px;padding:18px 16px;margin-top:12px}
 .dtitle{font-size:14.5px;font-weight:700;line-height:1.7}
 .dbtns{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-.dbtn{padding:9px 16px;border-radius:999px;color:#2f7bff;font-size:14px;font-weight:600;background:#fff;border:1px solid #e7ecf4}
-.dbtn.replace{color:#e0245e;border:1.5px solid #ff8fa5;background:#fff0f3;font-weight:800}
+.dbtn{padding:9px 16px;border-radius:999px;color:#0772E5;font-size:14px;font-weight:600;background:#fff;border:1px solid #e7ecf4}
+.dbtn.replace{color:#E53917;border:1.5px solid rgba(229,57,23,.45);background:#FFF1EC;font-weight:800}
 .linkbox{display:flex;gap:9px;align-items:center;background:#fff;border:1.5px solid #e7ecf4;border-radius:14px;padding:9px 9px 9px 13px;margin-top:10px}
 .linktxt{flex:1;font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#5f666e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .copybtn{background:#111214;color:#fff;border:0;border-radius:999px;padding:9px 15px;font-size:13px;font-weight:800;cursor:pointer}
 .codebox{border:2px dashed var(--dash);border-radius:14px;padding:13px;font-size:16px;font-weight:800;word-break:break-all;background:var(--tintimg);color:var(--deep)}
-.rowbtns{display:flex;gap:10px;margin-top:12px}.mini{flex:1;text-align:center;background:#111214;color:#fff;border:0;text-decoration:none;padding:12px;border-radius:999px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}.mini.alt{background:#eef0f6;color:#23262b}
-.search{width:100%;padding:14px 18px;border:1px solid #e7ecf4;border-radius:999px;font-size:16px;margin-bottom:20px;box-shadow:0 8px 20px rgba(90,110,180,.10);background:#fff;color:#23262b}
+.rowbtns{display:flex;gap:10px;margin-top:12px}.mini{flex:1;text-align:center;background:#111214;color:#fff;border:0;text-decoration:none;padding:12px;border-radius:999px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}.mini.alt{background:#eef0f6;color:#20222a}
+.search{width:100%;padding:14px 18px;border:1px solid #e7ecf4;border-radius:999px;font-size:16px;margin-bottom:20px;box-shadow:0 8px 20px rgba(244,114,182,.10);background:#fff;color:#20222a}
 .search:focus{outline:2px solid var(--focus);border-color:var(--dash)}
-.faq{background:#fff;border:1px solid rgba(231,231,226,.9);border-radius:16px;padding:15px 18px;margin-bottom:10px;box-shadow:0 6px 18px rgba(90,110,180,.07)}
+.faq{background:rgba(255,255,255,.85);border:1px solid rgba(231,231,226,.9);border-radius:16px;padding:15px 18px;margin-bottom:10px;box-shadow:0 6px 18px rgba(244,114,182,.07)}
 .faq summary{cursor:pointer;font-weight:800;font-size:14.5px;list-style:none;display:flex;justify-content:space-between;gap:10px}.faq summary::-webkit-details-marker{display:none}.plus{color:var(--plusc)}.faqbody{color:#5f666e;font-size:13.5px;line-height:1.8;padding-top:10px}
-.explore{display:flex;gap:9px;margin-top:18px}.explore a{flex:1;text-align:center;background:#fff;color:#23262b;text-decoration:none;padding:13px 6px;border-radius:999px;font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(90,110,180,.10);border:1px solid rgba(231,231,226,.9)}
+.explore{display:flex;gap:9px;margin-top:18px}.explore a{flex:1;text-align:center;background:#fff;color:#20222a;text-decoration:none;padding:13px 6px;border-radius:999px;font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(244,114,182,.10);border:1px solid rgba(231,231,226,.9)}
 .tip{color:#5f666e;font-size:12.5px;line-height:1.8;margin-top:18px;text-align:center}
 .empty{color:#5f666e;text-align:center;padding:28px}
 .stepline{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.7;margin-bottom:10px}
-.stepn{width:24px;height:24px;border-radius:50%;color:#fff;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:1px}
+.stepn{width:24px;height:24px;border-radius:50%;color:#20222a;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:0 0 auto;margin-top:1px}
 </style></head><body><div class="wrap">
 <div class="topbar"><span class="brand">🎈 ${esc(site.title)}</span>${site.wechat ? `<a href="#" onclick="contactSeller(event)">联系卖家</a>` : (site.contactUrl ? `<a href="${esc(site.contactUrl)}">联系卖家</a>` : '')}</div>
 <span class="herobadge">✦ 持续更新中 · 共 ${items.length} 个指令 ✦</span>
@@ -331,9 +290,9 @@ ${codeHtml}
 ${replaceHtml}
 ${problemHtml}
 <section class="card"><div class="sect">🌈 更新只要 3 步</div>
-<div class="stepline"><span class="stepn" style="background:#ff5a7a">1</span><span>点对应指令的「立即更新快捷指令」按钮</span></div>
-<div class="stepline"><span class="stepn" style="background:#ff9f1c">2</span><span>打开后点「添加快捷指令」，弹窗里选 <b class="red">替换</b></span></div>
-<div class="stepline"><span class="stepn" style="background:#b45cff">3</span><span>回快捷指令 App 把旧版删掉，只留新版，开用</span></div></section>
+<div class="stepline"><span class="stepn" style="background:#FFD3E6">1</span><span>点对应指令的「立即更新快捷指令」按钮</span></div>
+<div class="stepline"><span class="stepn" style="background:#FFF0B3">2</span><span>打开后点「添加快捷指令」，弹窗里选 <b class="red">替换</b></span></div>
+<div class="stepline"><span class="stepn" style="background:#CDEFFA">3</span><span>回快捷指令 App 把旧版删掉，只留新版，开用</span></div></section>
 ${faqHtml ? `<div class="sect" style="margin:20px 2px 12px">💬 重要说明 / 常见问题</div>` + faqHtml : ''}
 <div class="explore">${single ? `<a href="/">全部指令</a>` : ''}${site.shopUrl ? `<a href="${esc(site.shopUrl)}">🛒 去店铺</a>` : ''}${site.wechat ? `<a href="#" onclick="contactSeller(event)">💬 联系卖家</a>` : (site.contactUrl ? `<a href="${esc(site.contactUrl)}">💬 联系卖家</a>` : '')}<a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false">↑ 回顶部</a></div>
 <div class="wxmask" id="wxmask"><div class="wxbox"><div style="font-size:19px;font-weight:900">✅ 微信号已复制</div>
@@ -378,31 +337,31 @@ else m.textContent=d.error||'提交失败，再试一次'}catch(e){m.textContent
 }
 
 const ADMIN_HTML = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>指令更新中心 · 管理后台</title>${THEME_SCRIPT}<style>${THEME_CSS}
-*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;max-width:980px;margin:0 auto;padding:26px 16px 48px;color:#23262b;background:#eef3fb;background-image:var(--bgimg);background-attachment:fixed}
-input,button,textarea,select{font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid #dfe4ee;background:#fff;color:#23262b;font-family:inherit}
+<title>指令更新中心 · 管理后台</title><style>${THEME_CSS}
+*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;max-width:980px;margin:0 auto;padding:26px 16px 48px;color:#20222a;background:#FFF6EC;background-image:var(--bgimg);background-attachment:fixed}
+input,button,textarea,select{font-size:14px;padding:10px 12px;border-radius:10px;border:1px solid #dfe4ee;background:#fff;color:#20222a;font-family:inherit}
 input:focus,textarea:focus,select:focus{outline:2px solid var(--focus);border-color:var(--dash)}
 button{background:#111214;color:#fff;border:0;cursor:pointer;padding:10px 18px;border-radius:999px;font-weight:700}
-button.ghost{background:#eef0f6;color:#23262b}
-button.danger{background:#fef3f2;color:#b42318}
-.card{background:#fff;padding:22px;border-radius:20px;margin-bottom:20px;box-shadow:0 10px 30px rgba(90,110,180,.10);border:1px solid #e7e7e2}
+button.ghost{background:#eef0f6;color:#20222a}
+button.danger{background:#FFF1EC;color:#E53917}
+.card{background:rgba(255,255,255,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:22px;border-radius:20px;margin-bottom:20px;box-shadow:0 10px 30px rgba(244,114,182,.10);border:1px solid #e7e7e2}
 label{font-size:12.5px;color:#5f666e;display:block;margin:10px 0 4px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
 textarea{width:100%;box-sizing:border-box}
 .tip{color:#5f666e;font-size:12.5px;line-height:1.7}
 h3{margin:4px 0 10px;font-size:17px;font-weight:800}
-code{background:#f1f4fa;border-radius:6px;padding:1px 5px}
-.hero{background:var(--heroimg);border-radius:20px;padding:24px 22px;margin-bottom:20px;box-shadow:0 10px 30px rgba(90,110,180,.12);display:flex;align-items:center;gap:16px}
-.hero .pika{width:84px;height:84px;border-radius:18px;object-fit:cover;flex:0 0 auto;box-shadow:0 8px 20px rgba(90,80,60,.25);border:3px solid rgba(255,255,255,.8)}
+code{background:#FFF6EC;border-radius:6px;padding:1px 5px}
+.hero{background:var(--heroimg);border-radius:20px;padding:24px 22px;margin-bottom:20px;box-shadow:0 10px 30px rgba(244,114,182,.12);display:flex;align-items:center;gap:16px}
+.hero .pika{width:84px;height:84px;border-radius:18px;object-fit:cover;flex:0 0 auto;box-shadow:0 8px 20px rgba(244,114,182,.25);border:3px solid rgba(255,255,255,.8)}
 .hero h2{margin:0 0 6px;font-size:22px;font-weight:900;color:#111214}
 .hero p{margin:0;color:#3d4450;font-size:13.5px}
 .scbox{border:1px solid #e7e7e2;border-radius:16px;padding:16px;margin-bottom:14px;overflow-x:auto;background:#fff}
 .reqbox{border:1px solid #e7e7e2;border-radius:14px;padding:12px 14px;margin:8px 0;overflow-x:auto;background:#fff}
-.xnav{position:sticky;top:8px;z-index:60;display:flex;gap:6px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:6px;box-shadow:0 8px 24px rgba(90,110,180,.12);margin-bottom:16px}
-.xnav a{flex:1;text-align:center;text-decoration:none;font-size:15px;font-weight:700;padding:10px 6px;border-radius:999px;color:#23262b;background:transparent}
+.xnav{position:sticky;top:8px;z-index:60;display:flex;gap:6px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(231,231,226,.9);border-radius:999px;padding:6px;box-shadow:0 8px 24px rgba(244,114,182,.12);margin-bottom:16px}
+.xnav a{flex:1;text-align:center;text-decoration:none;font-size:15px;font-weight:700;padding:10px 6px;border-radius:999px;color:#20222a;background:transparent}
 .xnav a.on{background:#111214;color:#fff}
 </style></head>
-<body><nav class="xnav"><a href="https://mediasaver-fafo.onrender.com/admin">🎫 卡密后台</a><a class="on" href="https://shortcut-update-center.onrender.com/admin">🔄 指令更新中心</a></nav><div class="hero"><img class="pika" src="/assets/pikachu-sleep.jpg" alt="" onerror="this.style.display='none'"><div><h2>你好，这里是 指令更新中心工作台</h2><p id="heroDate">买家更新与版本管理</p></div></div>
+<body><nav class="xnav"><a href="https://mediasaver-fafo.onrender.com/admin">🎫 卡密后台</a><a class="on" href="https://shortcut-update-center.onrender.com/admin">🔄 指令更新中心</a></nav><div class="hero"><img class="pika" src="/assets/lu-happy.jpg" alt="" onerror="this.style.display='none'"><div><h2>你好，这里是 指令更新中心工作台</h2><p id="heroDate">买家更新与版本管理</p></div></div>
 <div class="card" id="loginBox"><p>输入管理员口令（首次使用时输入即设为口令，请记牢）</p><input type="password" id="pw" placeholder="管理员口令"> <button onclick="login()">登录</button></div>
 <div id="main" style="display:none">
 <div class="card"><h3>站点设置</h3>
@@ -430,7 +389,7 @@ async function load(){const d=await api('/api/admin/data');if(!d.ok)return;S=d.s
 var RQ=[];
 function reqName(slug){var s=S.find(function(x){return x.id===slug});return s?s.name:slug}
 async function loadReq(){const d=await api('/api/admin/requests');if(!d.ok)return;RQ=d.requests||[];var pend=RQ.filter(function(r){return r.status==='pending'}).length;reqCnt.textContent=pend;
-reqList.innerHTML=RQ.length?RQ.map(function(r,ix){var pill=r.status==='approved'?'<b style="color:#0a9d58">已通过</b>':r.status==='rejected'?'<b style="color:#e5484d">已拒绝</b>':'<b style="color:#e8890c">待核对</b>';
+reqList.innerHTML=RQ.length?RQ.map(function(r,ix){var pill=r.status==='approved'?'<b style="color:#0A6635">已通过</b>':r.status==='rejected'?'<b style="color:#E53917">已拒绝</b>':'<b style="color:#e8890c">待核对</b>';
 var btns=r.status==='pending'?'<button onclick="decide('+ix+',1)">✅ 通过</button> <button class="ghost" onclick="decide('+ix+',2)">拒绝</button>':(r.status==='approved'?'<button class="ghost" onclick="decide('+ix+',2)">撤销通过</button>':'<button class="ghost" onclick="decide('+ix+',3)">恢复待核对</button>');
 return '<div class="reqbox"><b>'+reqName(r.slug)+'</b> · 订单号 <code style="font-size:14px">'+r.orderNo+'</code> · '+pill+'<br><span class="tip">提交：'+String(r.createdAt||'').replace('T',' ').slice(0,16)+(r.decidedAt?' · 处理：'+String(r.decidedAt).replace('T',' ').slice(0,16):'')+'</span><div style="margin-top:6px">'+btns+'</div></div>'}).join(''):'<p class="tip">还没有买家提交订单号。</p>'}
 async function decide(ix,code){const r=RQ[ix];if(!r)return;const st=['','approved','rejected','pending'][code]||'pending';const d=await api('/api/admin/requests/decision',{method:'POST',body:JSON.stringify({id:r.id,decision:st})});if(d.ok)loadReq();else alert(d.error||'操作失败')}
@@ -441,7 +400,7 @@ function render(){cnt.textContent=S.length;list.innerHTML=S.map((s,i)=>'<div cla
 +'<label>一句话简介</label><input style="width:100%" value="'+ea(s.note)+'" onchange="S['+i+'].note=this.value">'
 +'<label>新版 iCloud 链接（买家点按钮跳这里）</label><input style="width:100%" placeholder="https://www.icloud.com/shortcuts/…" value="'+ea(s.icloudUrl)+'" onchange="S['+i+'].icloudUrl=this.value">'
 +'<label>更新方式（分通道加密，防止买一个装全部）</label><select onchange="S['+i+'].lockMode=this.value;syncLockUI('+i+')"><option value="open"'+(s.lockMode==='open'?' selected':'')+'>不加密 · 任何人可更新</option><option value="order"'+(s.lockMode==='order'?' selected':'')+'>订单号核对 · 买家提交小红书订单号，你在后台通过（推荐）</option><option value="code"'+(s.lockMode==='code'?' selected':'')+'>共享口令 · 买家输下面的口令解锁</option><option value="auto"'+(s.lockMode==='auto'?' selected':'')+'>自动口令 · 每 30 分钟自动轮换（口令在指令更新弹窗里给买家）</option></select>'
-+'<div id="autoInfo'+i+'" class="tip" style="'+(s.lockMode==='auto'?'':'display:none;')+'background:#f4f1fd;border-radius:10px;padding:10px;margin-top:8px">🔄 自动口令（系统生成，你不用管）：当前口令 <b style="font-size:17px;color:#5b21b6">'+ea((s.autoCode&&s.autoCode.code)||'保存后自动生成')+'</b>'+(s.autoCode&&s.autoCode.rotatedAt?' · 下次轮换：'+new Date(s.autoCode.rotatedAt+1800000).toLocaleString():'')+'<br>每 30 分钟自动换新码，上一个码多保留一代，买家刚看到旧码也不会卡住。当前口令会同步到 LU 指令的更新弹窗里，买家输它解锁这一个。</div>'
++'<div id="autoInfo'+i+'" class="tip" style="'+(s.lockMode==='auto'?'':'display:none;')+'background:#E4DFFF;border-radius:10px;padding:10px;margin-top:8px">🔄 自动口令（系统生成，你不用管）：当前口令 <b style="font-size:17px;color:#20222a">'+ea((s.autoCode&&s.autoCode.code)||'保存后自动生成')+'</b>'+(s.autoCode&&s.autoCode.rotatedAt?' · 下次轮换：'+new Date(s.autoCode.rotatedAt+1800000).toLocaleString():'')+'<br>每 30 分钟自动换新码，上一个码多保留一代，买家刚看到旧码也不会卡住。当前口令会同步到 LU 指令的更新弹窗里，买家输它解锁这一个。</div>'
 +'<label>更新口令（仅「共享口令」方式用：卖出时把口令发给买家，泄露了就在这里换一个）</label><input id="ac'+i+'" style="width:100%" placeholder="如 lu-kami-2026" value="'+ea(s.accessCode||'')+'"'+(s.lockMode==='auto'?' disabled':'')+' onchange="S['+i+'].accessCode=this.value">'
 +'<label>更新说明（可多行）</label><textarea rows="3" onchange="S['+i+'].changelog=this.value">'+ea(s.changelog)+'</textarea>'
 +'<p><label style="display:inline"><input type="checkbox" '+(s.visible?'checked':'')+' onchange="S['+i+'].visible=this.checked"> 在买家页显示</label> &nbsp; <label style="display:inline"><input type="checkbox" '+(s.isNew?'checked':'')+' onchange="S['+i+'].isNew=this.checked"> 标记 NEW 有更新</label></p>'
@@ -513,7 +472,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && u.pathname.startsWith('/update/')) {
       const slug = decodeURIComponent(u.pathname.slice('/update/'.length));
       const s = data.shortcuts.find(x => x.id === slug && x.visible);
-      if (!s) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(`<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>没找到这个指令</title>${THEME_SCRIPT}<style>${THEME_CSS}body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;color:#23262b;background:#eef3fb;background-image:var(--bgimg);background-attachment:fixed;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.c{background:#fff;border-radius:20px;padding:30px 26px;box-shadow:0 10px 30px rgba(90,110,180,.12);text-align:center;max-width:340px}p{font-size:16px;font-weight:700;margin:0 0 18px}a{display:inline-block;background:#111214;color:#fff;text-decoration:none;font-weight:800;padding:12px 26px;border-radius:999px}</style></head><body><div class="c"><p>没找到这个指令</p><a href="/">回更新中心</a></div></body></html>`); }
+      if (!s) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(`<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>没找到这个指令</title><style>${THEME_CSS}body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;color:#20222a;background:#FFF6EC;background-image:var(--bgimg);background-attachment:fixed;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.c{background:rgba(255,255,255,.85);border-radius:20px;padding:30px 26px;box-shadow:0 10px 30px rgba(244,114,182,.12);text-align:center;max-width:340px}p{font-size:16px;font-weight:700;margin:0 0 18px}a{display:inline-block;background:#111214;color:#fff;text-decoration:none;font-weight:800;padding:12px 26px;border-radius:999px}</style></head><body><div class="c"><p>没找到这个指令</p><a href="/">回更新中心</a></div></body></html>`); }
       // 单指令更新页：指令内部弹窗跳这里，只显示这一个；?code= 会回显买家的卡密方便更新后重填
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(buyerPage({ single: true, onlyId: s.id, code: u.searchParams.get('code') || '', unlocked: unlockedIds(req) }));
     }
